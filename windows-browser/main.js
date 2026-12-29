@@ -3,8 +3,8 @@ const path = require('node:path');
 const fs = require('node:fs');
 const JSZip = require('jszip');
 
-const APP_VERSION = '1.3.0';
-const APP_BUILD = 4;
+const APP_VERSION = '1.4.0';
+const APP_BUILD = 5;
 
 const CHROME_VERSION = process.versions.chrome || '130.0.6723.137';
 const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '130';
@@ -495,21 +495,196 @@ function registerIpc() {
     return { ok: true, filePath };
   });
 
+  function resolveLocalizedMsg(raw, extPath, defaultLocale) {
+    if (!raw || typeof raw !== 'string') return '';
+    const m = raw.match(/^__MSG_([A-Za-z0-9_@]+)__$/);
+    if (!m || !extPath || !defaultLocale) return raw;
+    try {
+      const msgPath = path.join(extPath, '_locales', defaultLocale, 'messages.json');
+      if (!fs.existsSync(msgPath)) return '';
+      const messages = JSON.parse(fs.readFileSync(msgPath, 'utf8'));
+      const entry = messages[m[1]] || messages[m[1].toLowerCase()];
+      return entry?.message || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function pickIconPath(manifest) {
+    const candidates = [
+      manifest?.action?.default_icon,
+      manifest?.browser_action?.default_icon,
+      manifest?.page_action?.default_icon,
+      manifest?.icons,
+    ];
+    for (const source of candidates) {
+      if (!source) continue;
+      if (typeof source === 'string') return source;
+      if (typeof source === 'object') {
+        for (const size of ['48', '32', '64', '128', '16']) {
+          if (source[size]) return source[size];
+        }
+        const first = Object.values(source).find((v) => typeof v === 'string');
+        if (first) return first;
+      }
+    }
+    return null;
+  }
+
+  function readExtensionIconDataUrl(extPath, manifest) {
+    try {
+      const rel = pickIconPath(manifest);
+      if (!rel || !extPath) return null;
+      const root = path.resolve(extPath);
+      const full = path.resolve(extPath, rel);
+      if (!full.startsWith(root + path.sep) || !fs.existsSync(full)) return null;
+      const extName = path.extname(full).toLowerCase();
+      const mime =
+        extName === '.svg'
+          ? 'image/svg+xml'
+          : extName === '.jpg' || extName === '.jpeg'
+            ? 'image/jpeg'
+            : extName === '.webp'
+              ? 'image/webp'
+              : 'image/png';
+      const data = fs.readFileSync(full).toString('base64');
+      return 'data:' + mime + ';base64,' + data;
+    } catch {
+      return null;
+    }
+  }
+
+  function getExtensionUiPaths(manifest) {
+    const popupPath =
+      manifest?.action?.default_popup ||
+      manifest?.browser_action?.default_popup ||
+      manifest?.page_action?.default_popup ||
+      null;
+    const optionsPath =
+      manifest?.options_ui?.page ||
+      manifest?.options_page ||
+      null;
+    return {
+      popupPath: popupPath ? String(popupPath).replace(/^\/+/, '') : null,
+      optionsPath: optionsPath ? String(optionsPath).replace(/^\/+/, '') : null,
+    };
+  }
+
+  const openExtWindows = new Map();
+
+  function openExtensionWindow(parentWin, ext, targetPage, mode) {
+    if (!ext || !targetPage) return { ok: false, error: 'Extension has no UI page.' };
+    const key = mode + ':' + ext.id;
+    const existing = openExtWindows.get(key);
+    if (existing && !existing.isDestroyed()) {
+      existing.focus();
+      return { ok: true };
+    }
+
+    const isPopup = mode === 'popup';
+    const width = isPopup ? 420 : 960;
+    const height = isPopup ? 600 : 680;
+    let x;
+    let y;
+    if (isPopup && parentWin && !parentWin.isDestroyed()) {
+      const b = parentWin.getBounds();
+      x = Math.max(b.x + 12, b.x + b.width - width - 24);
+      y = b.y + 82;
+    }
+
+    const extWin = new BrowserWindow({
+      width,
+      height,
+      x,
+      y,
+      minWidth: isPopup ? 320 : 640,
+      minHeight: isPopup ? 400 : 480,
+      title: isPopup ? ext.name : ext.name + ' — Settings',
+      autoHideMenuBar: true,
+      parent: isPopup && parentWin && !parentWin.isDestroyed() ? parentWin : undefined,
+      webPreferences: {
+        session: session.defaultSession,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    extWin.setMenuBarVisibility(false);
+    extWin.webContents.setWindowOpenHandler(({ url }) => {
+      if (url.startsWith('chrome-extension://')) {
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            width: 960,
+            height: 680,
+            autoHideMenuBar: true,
+            webPreferences: {
+              session: session.defaultSession,
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true,
+            },
+          },
+        };
+      }
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        shell.openExternal(url);
+      }
+      return { action: 'deny' };
+    });
+    openExtWindows.set(key, extWin);
+    extWin.on('closed', () => {
+      openExtWindows.delete(key);
+    });
+
+    const targetUrl = 'chrome-extension://' + ext.id + '/' + targetPage;
+    extWin.loadURL(targetUrl).catch((err) => {
+      console.warn('Extension window load failed:', targetUrl, err.message);
+    });
+    return { ok: true };
+  }
+
   ipcMain.handle('extensions:list', () => {
     const extRoot = path.resolve(userExtensionsDir());
     return session.defaultSession.getAllExtensions().map((ext) => {
+      const manifest = ext.manifest || {};
       let storeId = null;
       if (ext.path && path.resolve(ext.path).startsWith(extRoot + path.sep)) {
         const folder = path.basename(ext.path);
         if (/^[a-p]{32}$/.test(folder)) storeId = folder;
       }
+      const { popupPath, optionsPath } = getExtensionUiPaths(manifest);
+      const rawDesc = resolveLocalizedMsg(manifest.description, ext.path, manifest.default_locale);
+      const description = rawDesc.startsWith('__MSG_') ? '' : rawDesc;
       return {
         id: ext.id,
         name: ext.name,
-        version: ext.manifest?.version || '1.0',
+        version: manifest.version || '1.0',
+        description,
         storeId,
+        hasPopup: Boolean(popupPath),
+        hasOptions: Boolean(optionsPath),
+        iconDataUrl: readExtensionIconDataUrl(ext.path, manifest),
       };
     });
+  });
+
+  ipcMain.handle('extensions:openPopup', (e, id) => {
+    const ext = session.defaultSession.getAllExtensions().find((item) => item.id === id);
+    if (!ext) return { ok: false, error: 'Extension not found.' };
+    const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
+    if (popupPath) return openExtensionWindow(getSenderWin(e), ext, popupPath, 'popup');
+    if (optionsPath) return openExtensionWindow(getSenderWin(e), ext, optionsPath, 'options');
+    return { ok: false, error: 'This extension has no popup or settings page.' };
+  });
+
+  ipcMain.handle('extensions:openOptions', (e, id) => {
+    const ext = session.defaultSession.getAllExtensions().find((item) => item.id === id);
+    if (!ext) return { ok: false, error: 'Extension not found.' };
+    const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
+    if (optionsPath) return openExtensionWindow(getSenderWin(e), ext, optionsPath, 'options');
+    if (popupPath) return openExtensionWindow(getSenderWin(e), ext, popupPath, 'popup');
+    return { ok: false, error: 'This extension has no settings page.' };
   });
   ipcMain.handle('extensions:installStore', async (_, urlOrId) => {
     try {

@@ -1,12 +1,11 @@
-# Desktop Browser (Windows / Chromium) — v1.3.0 (Build 4)
+# Desktop Browser (Windows / Chromium) — v1.4.0 (Build 5)
 
 A modern Windows 10 / 11 desktop browser built on **Chromium** via **Electron**, synced directly with GitHub Actions for automatic `.exe` builds.
 
-## What's New in v1.3.0 (Build 4)
-- **Fixed extension session mismatch**: normal browser tabs now share Electron's default session directly so installed extensions, Privacy Shield, Do Not Track, downloads, and cache clearing apply to every tab.
-- **Chrome User-Agent & Client Hints**: sends standard Google Chrome `User-Agent` and `sec-ch-ua` headers so Chrome Web Store no longer blocks pages with "Switch to Chrome".
-- **One-Click Chrome Web Store Install Bar**: opening any extension page on `chromewebstore.google.com/detail/...` automatically displays an in-browser install bar right above the page to download, unpack, and load the extension directly without copying links.
-- **Upgraded CRX Downloader**: sends the active Chromium version, platform parameters, and Chrome headers, handles HTTP `204` / empty packages cleanly, and replaces existing copies automatically.
+## What's New in v1.4.0 (Build 5)
+- **Real extension icons in the toolbar**: installed Chrome extensions (such as uBlock Origin Lite) now display their actual icon right inside the browser toolbar next to the Extensions button.
+- **Native popup & settings windows**: click any extension icon in the toolbar or click **Open** / **Settings** inside the Extensions Hub to open the extension's real `chrome-extension://` popup and options pages with full settings persistence.
+- **Rich extension cards**: displays real icons, resolved descriptions, clean button wrapping, and prevents the "Load Unpacked Folder" button from clipping on smaller windows.
 
 ## Automated GitHub Actions Build
-Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-1.3.0.exe` automatically in **Actions**.
+Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-1.4.0.exe` automatically in **Actions**.

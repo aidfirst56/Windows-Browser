@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('desktopBrowser', {
   savePdf: () => ipcRenderer.invoke('save:pdf'),
   saveHtml: () => ipcRenderer.invoke('save:html'),
   listExtensions: () => ipcRenderer.invoke('extensions:list'),
+  openExtensionPopup: (id) => ipcRenderer.invoke('extensions:openPopup', id),
+  openExtensionOptions: (id) => ipcRenderer.invoke('extensions:openOptions', id),
   installStoreExtension: (urlOrId) => ipcRenderer.invoke('extensions:installStore', urlOrId),
   loadExtension: () => ipcRenderer.invoke('extensions:load'),
   removeExtension: (id) => ipcRenderer.invoke('extensions:remove', id),

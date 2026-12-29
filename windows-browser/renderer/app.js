@@ -20,6 +20,7 @@ const storeBarStatus = document.getElementById('store-bar-status');
 const storeBarManage = document.getElementById('store-bar-manage');
 const storeBarInstall = document.getElementById('store-bar-install');
 const btnTbExt = document.getElementById('btn-tb-ext');
+const extToolbar = document.getElementById('ext-toolbar');
 
 const CHROME_STORE_URL = 'https://chromewebstore.google.com/category/extensions';
 
@@ -102,6 +103,10 @@ const I18N = {
     storeBarInstalled: 'Installed',
     storeBarRemove: 'Remove',
     storeBarManage: 'Manage',
+    extOpen: 'Open',
+    extSettings: 'Settings',
+    extNoUi: 'Background extension (no popup or settings page)',
+    extToolbarTip: 'Click any extension icon in the toolbar to open its popup, or click Settings on a card below to configure filters and options.',
     groupSettings: 'Preferences',
     groupLibrary: 'Library & Tools',
     navAppearance: 'Appearance',
@@ -203,6 +208,10 @@ const I18N = {
     storeBarInstalled: 'مُثبّتة',
     storeBarRemove: 'إزالة',
     storeBarManage: 'الإضافات',
+    extOpen: 'فتح',
+    extSettings: 'الإعدادات',
+    extNoUi: 'إضافة تعمل في الخلفية (بدون نافذة أو صفحة إعدادات)',
+    extToolbarTip: 'اضغط على أيقونة أي إضافة في الشريط العلوي لفتح نافذة التحكم الخاصة بها، أو اضغط الإعدادات بالأسفل لضبط خياراتها وفلاترها.',
     groupSettings: 'التفضيلات',
     groupLibrary: 'المكتبة والأدوات',
     navAppearance: 'المظهر والتخصيص',
@@ -256,7 +265,7 @@ const I18N = {
   },
 };
 
-let appInfo = { version: '1.3.0', build: 4, incognito: false, partition: '', userAgent: '', chromium: '', electron: '', blockedCount: 0 };
+let appInfo = { version: '1.4.0', build: 5, incognito: false, partition: '', userAgent: '', chromium: '', electron: '', blockedCount: 0 };
 let config = null;
 let bookmarks = [];
 let installedExtensions = [];
@@ -419,12 +428,43 @@ function parseStoreExtensionUrl(url) {
   }
 }
 
+function renderToolbarExtensions() {
+  if (!extToolbar) return;
+  extToolbar.innerHTML = '';
+  installedExtensions.slice(0, 8).forEach((ext) => {
+    const btn = document.createElement('button');
+    btn.className = 'ext-tb-btn';
+    btn.title = ext.name + (ext.hasPopup || ext.hasOptions ? '' : ' (' + t('extNoUi') + ')');
+    if (ext.iconDataUrl) {
+      const img = document.createElement('img');
+      img.src = ext.iconDataUrl;
+      img.alt = ext.name;
+      btn.appendChild(img);
+    } else {
+      btn.innerHTML = ICONS.extensions;
+    }
+    btn.onclick = async () => {
+      if (ext.hasPopup) {
+        const res = await window.desktopBrowser.openExtensionPopup(ext.id);
+        if (res && !res.ok && res.error) showToast(res.error);
+      } else if (ext.hasOptions) {
+        const res = await window.desktopBrowser.openExtensionOptions(ext.id);
+        if (res && !res.ok && res.error) showToast(res.error);
+      } else {
+        openHub('extensions');
+      }
+    };
+    extToolbar.appendChild(btn);
+  });
+}
+
 async function refreshExtensionsCache() {
   try {
     installedExtensions = await window.desktopBrowser.listExtensions();
   } catch {
     installedExtensions = [];
   }
+  renderToolbarExtensions();
 }
 
 function updateStoreBar() {
@@ -1115,6 +1155,12 @@ async function renderExtensions(root) {
     root.appendChild(empty);
     return;
   }
+
+  const tip = document.createElement('div');
+  tip.className = 'ext-note';
+  tip.textContent = t('extToolbarTip');
+  root.appendChild(tip);
+
   const grid = document.createElement('div');
   grid.className = 'card-grid-2';
   items.forEach((ext) => {
@@ -1122,10 +1168,58 @@ async function renderExtensions(root) {
     card.className = 'bm-card';
     const top = document.createElement('div');
     top.className = 'bm-card-top';
-    top.innerHTML = '<div class="item-icon">' + ICONS.extensions + '</div><div class="meta"><div class="title"></div><div class="sub">v' + ext.version + '</div></div>';
-    top.querySelector('.title').textContent = ext.name;
+    const iconBox = document.createElement('div');
+    iconBox.className = 'item-icon';
+    if (ext.iconDataUrl) {
+      const img = document.createElement('img');
+      img.className = 'ext-icon-img';
+      img.src = ext.iconDataUrl;
+      img.alt = ext.name;
+      iconBox.appendChild(img);
+    } else {
+      iconBox.innerHTML = ICONS.extensions;
+    }
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML = '<div class="title"></div><div class="sub">v' + ext.version + '</div>';
+    meta.querySelector('.title').textContent = ext.name;
+    top.append(iconBox, meta);
+    card.appendChild(top);
+
+    if (ext.description) {
+      const desc = document.createElement('div');
+      desc.className = 'ext-desc';
+      desc.textContent = ext.description;
+      card.appendChild(desc);
+    }
+
     const actions = document.createElement('div');
     actions.className = 'bm-card-actions';
+
+    if (ext.hasPopup) {
+      const openBtn = document.createElement('button');
+      openBtn.className = 'btn-primary';
+      openBtn.style.height = '30px';
+      openBtn.textContent = t('extOpen');
+      openBtn.onclick = async () => {
+        const res = await window.desktopBrowser.openExtensionPopup(ext.id);
+        if (res && !res.ok && res.error) showToast(res.error);
+      };
+      actions.appendChild(openBtn);
+    }
+
+    if (ext.hasOptions) {
+      const optBtn = document.createElement('button');
+      optBtn.className = 'btn-secondary';
+      optBtn.style.height = '30px';
+      optBtn.textContent = t('extSettings');
+      optBtn.onclick = async () => {
+        const res = await window.desktopBrowser.openExtensionOptions(ext.id);
+        if (res && !res.ok && res.error) showToast(res.error);
+      };
+      actions.appendChild(optBtn);
+    }
+
     const del = document.createElement('button');
     del.className = 'btn-danger';
     del.textContent = t('remove');
@@ -1136,7 +1230,7 @@ async function renderExtensions(root) {
       openHub('extensions');
     };
     actions.appendChild(del);
-    card.append(top, actions);
+    card.appendChild(actions);
     grid.appendChild(card);
   });
   root.appendChild(grid);
