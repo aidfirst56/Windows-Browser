@@ -33,4 +33,10 @@ contextBridge.exposeInMainWorld('desktopBrowser', {
   installStoreExtension: (urlOrId) => ipcRenderer.invoke('extensions:installStore', urlOrId),
   loadExtension: () => ipcRenderer.invoke('extensions:load'),
   removeExtension: (id) => ipcRenderer.invoke('extensions:remove', id),
+  selectActiveTab: (wcId) => ipcRenderer.invoke('tabs:select', wcId),
+  notifyExtTabCreated: (requestId, wcId) => ipcRenderer.send('tabs:extCreated', { requestId, wcId }),
+  onExtensionsUpdated: (cb) => ipcRenderer.on('extensions:updated', cb),
+  onCreateTabFromExtension: (cb) => ipcRenderer.on('tabs:createFromExtension', (_, payload) => cb(payload)),
+  onSelectTabFromExtension: (cb) => ipcRenderer.on('tabs:selectFromExtension', (_, wcId) => cb(wcId)),
+  onRemoveTabFromExtension: (cb) => ipcRenderer.on('tabs:removeFromExtension', (_, wcId) => cb(wcId)),
 });

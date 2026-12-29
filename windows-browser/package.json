@@ -1,8 +1,8 @@
 {
   "name": "desktop-chromium-browser",
   "productName": "DesktopBrowser",
-  "version": "1.4.0",
-  "buildNumber": 5,
+  "version": "2.0.0",
+  "buildNumber": 6,
   "description": "Windows Chromium desktop browser built with Electron.",
   "author": "DesktopBrowser",
   "main": "main.js",
@@ -12,10 +12,12 @@
     "dist:portable": "electron-builder --win portable --config electron-builder.yml"
   },
   "dependencies": {
+    "electron-chrome-extensions": "^4.10.0",
+    "electron-chrome-web-store": "^0.13.0",
     "jszip": "^3.10.1"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^44.1.0",
+    "electron-builder": "^26.18.0"
   }
 }

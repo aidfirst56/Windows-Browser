@@ -1,13 +1,19 @@
-const { app, BrowserWindow, dialog, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, session, shell, webContents } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const JSZip = require('jszip');
+const { ElectronChromeExtensions } = require('electron-chrome-extensions');
+const {
+  installChromeWebStore,
+  installExtension: installCwsExtension,
+  uninstallExtension: uninstallCwsExtension,
+} = require('electron-chrome-web-store');
 
-const APP_VERSION = '1.4.0';
-const APP_BUILD = 5;
+const APP_VERSION = '2.0.0';
+const APP_BUILD = 6;
 
-const CHROME_VERSION = process.versions.chrome || '130.0.6723.137';
-const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '130';
+const CHROME_VERSION = process.versions.chrome || '148.0.0.0';
+const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '148';
 const CHROME_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' +
   CHROME_VERSION +
@@ -21,6 +27,9 @@ const userHistoryPath = () => path.join(app.getPath('userData'), 'history.json')
 const userBookmarksPath = () => path.join(app.getPath('userData'), 'bookmarks.json');
 const userDownloadsPath = () => path.join(app.getPath('userData'), 'downloads.json');
 const userExtensionsDir = () => path.join(app.getPath('userData'), 'extensions');
+
+// Works on both Electron 44+ (session.extensions) and older Electron (session.*)
+const getExtApi = (targetSession) => targetSession.extensions || targetSession;
 
 function readJsonFile(filePath, fallback) {
   try {
@@ -72,6 +81,19 @@ const BLOCKED_DOMAINS = [
 ];
 
 let blockedCount = 0;
+let chromeExtensions = null;
+const windowMeta = new Map();
+const trackedTabs = new Map();
+const pendingExtTabs = new Map();
+const openExtWindows = new Map();
+
+function broadcast(channel, payload) {
+  BrowserWindow.getAllWindows().forEach((w) => {
+    if (!w.isDestroyed() && !w.webContents.isDestroyed()) {
+      w.webContents.send(channel, payload);
+    }
+  });
+}
 
 function extractExtensionId(input) {
   const value = String(input || '').trim();
@@ -103,8 +125,7 @@ async function extractZipSafely(zipBuffer, targetDir) {
   fs.mkdirSync(targetDir, { recursive: true });
   const resolvedRoot = path.resolve(targetDir);
 
-  const entries = Object.keys(zip.files);
-  for (const relativeName of entries) {
+  for (const relativeName of Object.keys(zip.files)) {
     const entry = zip.files[relativeName];
     const destPath = path.resolve(resolvedRoot, relativeName);
     if (!destPath.startsWith(resolvedRoot + path.sep) && destPath !== resolvedRoot) {
@@ -120,6 +141,178 @@ async function extractZipSafely(zipBuffer, targetDir) {
   }
 }
 
+function resolveLocalizedMsg(raw, extPath, defaultLocale) {
+  if (!raw || typeof raw !== 'string') return '';
+  const m = raw.match(/^__MSG_([A-Za-z0-9_@]+)__$/);
+  if (!m || !extPath || !defaultLocale) return raw;
+  try {
+    const msgPath = path.join(extPath, '_locales', defaultLocale, 'messages.json');
+    if (!fs.existsSync(msgPath)) return '';
+    const messages = JSON.parse(fs.readFileSync(msgPath, 'utf8'));
+    const entry = messages[m[1]] || messages[m[1].toLowerCase()];
+    return entry?.message || '';
+  } catch {
+    return '';
+  }
+}
+
+function pickIconPath(manifest) {
+  const candidates = [
+    manifest?.action?.default_icon,
+    manifest?.browser_action?.default_icon,
+    manifest?.page_action?.default_icon,
+    manifest?.icons,
+  ];
+  for (const source of candidates) {
+    if (!source) continue;
+    if (typeof source === 'string') return source;
+    if (typeof source === 'object') {
+      for (const size of ['48', '32', '64', '128', '16']) {
+        if (source[size]) return source[size];
+      }
+      const first = Object.values(source).find((v) => typeof v === 'string');
+      if (first) return first;
+    }
+  }
+  return null;
+}
+
+function readExtensionIconDataUrl(extPath, manifest) {
+  try {
+    const rel = pickIconPath(manifest);
+    if (!rel || !extPath) return null;
+    const root = path.resolve(extPath);
+    const full = path.resolve(extPath, rel);
+    if (!full.startsWith(root + path.sep) || !fs.existsSync(full)) return null;
+    const extName = path.extname(full).toLowerCase();
+    const mime =
+      extName === '.svg'
+        ? 'image/svg+xml'
+        : extName === '.jpg' || extName === '.jpeg'
+          ? 'image/jpeg'
+          : extName === '.webp'
+            ? 'image/webp'
+            : 'image/png';
+    return 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64');
+  } catch {
+    return null;
+  }
+}
+
+function getExtensionUiPaths(manifest) {
+  const popupPath =
+    manifest?.action?.default_popup ||
+    manifest?.browser_action?.default_popup ||
+    manifest?.page_action?.default_popup ||
+    null;
+  const optionsPath = manifest?.options_ui?.page || manifest?.options_page || null;
+  return {
+    popupPath: popupPath ? String(popupPath).replace(/^\/+/, '') : null,
+    optionsPath: optionsPath ? String(optionsPath).replace(/^\/+/, '') : null,
+  };
+}
+
+function findPrimaryWindow() {
+  const all = BrowserWindow.getAllWindows().filter((w) => {
+    if (w.isDestroyed() || w.webContents.isDestroyed()) return false;
+    return windowMeta.has(w.webContents.id);
+  });
+  return all.find((w) => !windowMeta.get(w.webContents.id)?.incognito) || all[0] || null;
+}
+
+function openExtensionPageWindow(targetUrl, { title = 'Extension', parentWin = null, isPopup = false, key = null } = {}) {
+  if (key) {
+    const existing = openExtWindows.get(key);
+    if (existing && !existing.isDestroyed()) {
+      existing.focus();
+      return existing;
+    }
+  }
+
+  const width = isPopup ? 420 : 980;
+  const height = isPopup ? 600 : 700;
+  let x;
+  let y;
+  if (isPopup && parentWin && !parentWin.isDestroyed()) {
+    const b = parentWin.getBounds();
+    x = Math.max(b.x + 12, b.x + b.width - width - 24);
+    y = b.y + 82;
+  }
+
+  const extWin = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    minWidth: isPopup ? 320 : 640,
+    minHeight: isPopup ? 400 : 480,
+    title,
+    autoHideMenuBar: true,
+    parent: isPopup && parentWin && !parentWin.isDestroyed() ? parentWin : undefined,
+    webPreferences: {
+      session: session.defaultSession,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  extWin.setMenuBarVisibility(false);
+
+  const winWc = extWin.webContents;
+  if (chromeExtensions && !isPopup) {
+    try {
+      chromeExtensions.addTab(winWc, extWin);
+      chromeExtensions.selectTab(winWc);
+    } catch {}
+  }
+
+  winWc.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('chrome-extension://')) {
+      openExtensionPageWindow(url, { title, isPopup: false });
+      return { action: 'deny' };
+    }
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      const primary = findPrimaryWindow();
+      if (primary) {
+        primary.webContents.send('tabs:createFromExtension', { requestId: null, url, active: true });
+      } else {
+        shell.openExternal(url);
+      }
+    }
+    return { action: 'deny' };
+  });
+
+  if (key) {
+    openExtWindows.set(key, extWin);
+  }
+  extWin.on('closed', () => {
+    if (key) openExtWindows.delete(key);
+    if (chromeExtensions && !isPopup) {
+      try {
+        chromeExtensions.removeTab(winWc);
+      } catch {}
+    }
+  });
+
+  extWin.loadURL(targetUrl).catch((err) => {
+    console.warn('Extension window load failed:', targetUrl, err.message);
+  });
+  return extWin;
+}
+
+function openExtensionWindow(parentWin, ext, targetPage, mode) {
+  if (!ext || !targetPage) return { ok: false, error: 'Extension has no UI page.' };
+  const isPopup = mode === 'popup';
+  const targetUrl = 'chrome-extension://' + ext.id + '/' + targetPage;
+  openExtensionPageWindow(targetUrl, {
+    title: isPopup ? ext.name : ext.name + ' — Settings',
+    parentWin,
+    isPopup,
+    key: mode + ':' + ext.id,
+  });
+  return { ok: true };
+}
+
 async function installFromChromeWebStore(input) {
   const extId = extractExtensionId(input);
   if (!extId) {
@@ -129,6 +322,20 @@ async function installFromChromeWebStore(input) {
     };
   }
 
+  // Prefer electron-chrome-web-store's official CRX3 installer first
+  try {
+    const ext = await installCwsExtension(extId, {
+      session: session.defaultSession,
+      extensionsPath: userExtensionsDir(),
+      loadExtensionOptions: { allowFileAccess: true },
+    });
+    broadcast('extensions:updated');
+    return { ok: true, id: ext.id, name: ext.name, storeId: extId };
+  } catch (cwsErr) {
+    console.warn('electron-chrome-web-store install fallback:', cwsErr.message);
+  }
+
+  // Fallback direct CRX2/CRX3 fetch
   const crxUrl =
     'https://clients2.google.com/service/update2/crx?response=redirect' +
     '&os=win&arch=x64&os_arch=x86_64&nacl_arch=x86-64' +
@@ -151,32 +358,28 @@ async function installFromChromeWebStore(input) {
     return {
       ok: false,
       error:
-        'Chrome Web Store returned no package for this Chromium version (' +
+        'Chrome Web Store returned no package for Chromium ' +
         CHROME_VERSION +
-        '). This extension may require a newer Chrome release or be restricted.',
+        '. This extension may require a newer Chrome build or be restricted.',
     };
   }
   if (!response.ok) {
     return { ok: false, error: 'Failed to download extension (HTTP ' + response.status + ').' };
   }
 
-  const arrayBuffer = await response.arrayBuffer();
-  const crxBuffer = Buffer.from(arrayBuffer);
+  const crxBuffer = Buffer.from(await response.arrayBuffer());
   if (crxBuffer.length < 16) {
-    return {
-      ok: false,
-      error: 'Chrome Web Store returned an empty CRX package.',
-    };
+    return { ok: false, error: 'Chrome Web Store returned an empty CRX package.' };
   }
   const zipBuffer = stripCrxHeader(crxBuffer);
 
-  // Unload existing copy with same store directory before overwriting
+  const extApi = getExtApi(session.defaultSession);
   const targetDir = path.join(userExtensionsDir(), extId);
   const resolvedTarget = path.resolve(targetDir);
-  for (const existing of session.defaultSession.getAllExtensions()) {
+  for (const existing of extApi.getAllExtensions()) {
     if (existing.path && path.resolve(existing.path) === resolvedTarget) {
       try {
-        session.defaultSession.removeExtension(existing.id);
+        extApi.removeExtension(existing.id);
       } catch {}
     }
   }
@@ -189,14 +392,15 @@ async function installFromChromeWebStore(input) {
   }
 
   try {
-    const ext = await session.defaultSession.loadExtension(targetDir, { allowFileAccess: true });
+    const ext = await extApi.loadExtension(targetDir, { allowFileAccess: true });
+    broadcast('extensions:updated');
     return { ok: true, id: ext.id, name: ext.name, storeId: extId };
   } catch (err) {
     fs.rmSync(targetDir, { recursive: true, force: true });
     return {
       ok: false,
       error:
-        'Downloaded successfully, but Electron Chromium rejected this extension: ' +
+        'Downloaded successfully, but Chromium rejected this extension: ' +
         (err?.message || 'unsupported manifest API.'),
     };
   }
@@ -207,13 +411,20 @@ async function loadExtensionsFromDir(dir) {
     fs.mkdirSync(dir, { recursive: true });
     return;
   }
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
+  const extApi = getExtApi(session.defaultSession);
+  const loadedPaths = new Set(
+    extApi
+      .getAllExtensions()
+      .filter((e) => e.path)
+      .map((e) => path.resolve(e.path))
+  );
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const extPath = path.join(dir, entry.name);
+    const extPath = path.resolve(dir, entry.name);
+    if (loadedPaths.has(extPath)) continue;
     if (fs.existsSync(path.join(extPath, 'manifest.json'))) {
       try {
-        await session.defaultSession.loadExtension(extPath, { allowFileAccess: true });
+        await extApi.loadExtension(extPath, { allowFileAccess: true });
       } catch (err) {
         console.warn('Extension failed to load:', entry.name, err.message);
       }
@@ -223,7 +434,7 @@ async function loadExtensionsFromDir(dir) {
 
 function applyChromeHeaders(targetSession) {
   targetSession.setUserAgent(CHROME_UA);
-  targetSession.webRequest.onBeforeSendHeaders((details, callback) => {
+  targetSession.webRequest.onBeforeSendHeaders({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
     const current = loadConfig();
     details.requestHeaders['User-Agent'] = CHROME_UA;
     details.requestHeaders['sec-ch-ua'] =
@@ -276,11 +487,7 @@ function setupSessionHooks() {
       const list = readJsonFile(userDownloadsPath(), []);
       const filtered = list.filter((d) => d.id !== record.id);
       writeJsonFile(userDownloadsPath(), [record, ...filtered].slice(0, 100));
-      BrowserWindow.getAllWindows().forEach((w) => {
-        if (!w.isDestroyed() && !w.webContents.isDestroyed()) {
-          w.webContents.send('downloads:updated');
-        }
-      });
+      broadcast('downloads:updated');
     };
     item.on('updated', () => {
       record.savePath = item.getSavePath();
@@ -293,9 +500,132 @@ function setupSessionHooks() {
     });
     saveItem();
   });
+
+  // Notify UI whenever Chrome Web Store installs or removes an extension
+  const extEventsTarget = getExtApi(session.defaultSession);
+  if (typeof extEventsTarget.on === 'function') {
+    extEventsTarget.on('extension-loaded', () => broadcast('extensions:updated'));
+    extEventsTarget.on('extension-unloaded', () => broadcast('extensions:updated'));
+  }
 }
 
-const windowMeta = new Map();
+async function setupChromeExtensionSystem() {
+  try {
+    ElectronChromeExtensions.handleCRXProtocol(session.defaultSession);
+  } catch (err) {
+    console.warn('CRX protocol registration warning:', err.message);
+  }
+
+  chromeExtensions = new ElectronChromeExtensions({
+    session: session.defaultSession,
+    async createTab(details) {
+      const targetUrl = details.url || 'https://www.google.com';
+      if (targetUrl.startsWith('chrome-extension://')) {
+        const extWin = openExtensionPageWindow(targetUrl, {
+          title: 'Extension',
+          isPopup: false,
+        });
+        return [extWin.webContents, extWin];
+      }
+
+      const hostWin = findPrimaryWindow();
+      if (!hostWin) {
+        const fallbackWin = createBrowserWindow({ incognito: false });
+        return [fallbackWin.webContents, fallbackWin];
+      }
+
+      const requestId = 'exttab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      return await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pendingExtTabs.delete(requestId);
+          reject(new Error('Timed out creating tab from extension'));
+        }, 4000);
+        pendingExtTabs.set(requestId, {
+          resolve: (wcId) => {
+            clearTimeout(timer);
+            const wc = webContents.fromId(wcId);
+            if (wc && !wc.isDestroyed()) {
+              try {
+                chromeExtensions.addTab(wc, hostWin);
+              } catch {}
+              resolve([wc, hostWin]);
+            } else {
+              reject(new Error('Created tab webContents not found'));
+            }
+          },
+          timer,
+        });
+        hostWin.webContents.send('tabs:createFromExtension', {
+          requestId,
+          url: targetUrl,
+          active: details.active !== false,
+        });
+      });
+    },
+    selectTab(tab, browserWindow) {
+      if (browserWindow && !browserWindow.isDestroyed()) {
+        browserWindow.show();
+        browserWindow.webContents.send('tabs:selectFromExtension', tab.id);
+      }
+    },
+    removeTab(tab, browserWindow) {
+      if (browserWindow && !browserWindow.isDestroyed()) {
+        browserWindow.webContents.send('tabs:removeFromExtension', tab.id);
+      }
+    },
+    async createWindow(details) {
+      const url = Array.isArray(details.url) ? details.url[0] : details.url;
+      if (url && url.startsWith('chrome-extension://')) {
+        return openExtensionPageWindow(url, { title: 'Extension', isPopup: details.type === 'popup' });
+      }
+      return createBrowserWindow({ incognito: Boolean(details.incognito) });
+    },
+    removeWindow(browserWindow) {
+      if (browserWindow && !browserWindow.isDestroyed()) {
+        browserWindow.close();
+      }
+    },
+  });
+
+  // Track every normal <webview> tab automatically inside ElectronChromeExtensions
+  app.on('web-contents-created', (_, wc) => {
+    if (wc.getType() !== 'webview') return;
+    const hostWc = wc.hostWebContents;
+    const hostWin = hostWc ? BrowserWindow.fromWebContents(hostWc) : null;
+    if (!hostWin || hostWin.isDestroyed()) return;
+    const meta = windowMeta.get(hostWin.webContents.id);
+    if (meta && meta.incognito) return;
+
+    const wcId = wc.id;
+    trackedTabs.set(wcId, { wc, win: hostWin });
+    try {
+      chromeExtensions.addTab(wc, hostWin);
+    } catch (err) {
+      console.warn('addTab failed:', err.message);
+    }
+
+    wc.once('destroyed', () => {
+      trackedTabs.delete(wcId);
+      try {
+        chromeExtensions.removeTab(wc);
+      } catch {}
+    });
+  });
+
+  // Enable native Chrome Web Store "Add to Chrome" button & auto-updates
+  try {
+    await installChromeWebStore({
+      session: session.defaultSession,
+      extensionsPath: userExtensionsDir(),
+      autoUpdate: true,
+      loadExtensions: true,
+      allowUnpackedExtensions: true,
+      minimumManifestVersion: 2,
+    });
+  } catch (err) {
+    console.warn('installChromeWebStore warning:', err.message);
+  }
+}
 
 function createBrowserWindow({ incognito = false } = {}) {
   const config = loadConfig();
@@ -304,7 +634,7 @@ function createBrowserWindow({ incognito = false } = {}) {
     height: 880,
     minWidth: 920,
     minHeight: 600,
-    title: incognito ? 'Desktop Browser (Incognito)' : (config.browserName || 'Desktop Browser'),
+    title: incognito ? 'Desktop Browser (Incognito)' : config.browserName || 'Desktop Browser',
     frame: false,
     titleBarStyle: 'hidden',
     backgroundMaterial: process.platform === 'win32' ? 'mica' : undefined,
@@ -377,6 +707,24 @@ function registerIpc() {
     return next;
   });
   ipcMain.handle('window:close', (e) => getSenderWin(e)?.close());
+
+  ipcMain.handle('tabs:select', (_, wcId) => {
+    const info = trackedTabs.get(wcId);
+    if (info && !info.wc.isDestroyed() && chromeExtensions) {
+      try {
+        chromeExtensions.selectTab(info.wc);
+      } catch {}
+    }
+    return true;
+  });
+
+  ipcMain.on('tabs:extCreated', (_, payload) => {
+    if (!payload || !payload.requestId) return;
+    const pending = pendingExtTabs.get(payload.requestId);
+    if (!pending) return;
+    pendingExtTabs.delete(payload.requestId);
+    pending.resolve(payload.wcId);
+  });
 
   ipcMain.handle('config:get', () => loadConfig());
   ipcMain.handle('config:save', (_, nextConfig) => {
@@ -495,158 +843,9 @@ function registerIpc() {
     return { ok: true, filePath };
   });
 
-  function resolveLocalizedMsg(raw, extPath, defaultLocale) {
-    if (!raw || typeof raw !== 'string') return '';
-    const m = raw.match(/^__MSG_([A-Za-z0-9_@]+)__$/);
-    if (!m || !extPath || !defaultLocale) return raw;
-    try {
-      const msgPath = path.join(extPath, '_locales', defaultLocale, 'messages.json');
-      if (!fs.existsSync(msgPath)) return '';
-      const messages = JSON.parse(fs.readFileSync(msgPath, 'utf8'));
-      const entry = messages[m[1]] || messages[m[1].toLowerCase()];
-      return entry?.message || '';
-    } catch {
-      return '';
-    }
-  }
-
-  function pickIconPath(manifest) {
-    const candidates = [
-      manifest?.action?.default_icon,
-      manifest?.browser_action?.default_icon,
-      manifest?.page_action?.default_icon,
-      manifest?.icons,
-    ];
-    for (const source of candidates) {
-      if (!source) continue;
-      if (typeof source === 'string') return source;
-      if (typeof source === 'object') {
-        for (const size of ['48', '32', '64', '128', '16']) {
-          if (source[size]) return source[size];
-        }
-        const first = Object.values(source).find((v) => typeof v === 'string');
-        if (first) return first;
-      }
-    }
-    return null;
-  }
-
-  function readExtensionIconDataUrl(extPath, manifest) {
-    try {
-      const rel = pickIconPath(manifest);
-      if (!rel || !extPath) return null;
-      const root = path.resolve(extPath);
-      const full = path.resolve(extPath, rel);
-      if (!full.startsWith(root + path.sep) || !fs.existsSync(full)) return null;
-      const extName = path.extname(full).toLowerCase();
-      const mime =
-        extName === '.svg'
-          ? 'image/svg+xml'
-          : extName === '.jpg' || extName === '.jpeg'
-            ? 'image/jpeg'
-            : extName === '.webp'
-              ? 'image/webp'
-              : 'image/png';
-      const data = fs.readFileSync(full).toString('base64');
-      return 'data:' + mime + ';base64,' + data;
-    } catch {
-      return null;
-    }
-  }
-
-  function getExtensionUiPaths(manifest) {
-    const popupPath =
-      manifest?.action?.default_popup ||
-      manifest?.browser_action?.default_popup ||
-      manifest?.page_action?.default_popup ||
-      null;
-    const optionsPath =
-      manifest?.options_ui?.page ||
-      manifest?.options_page ||
-      null;
-    return {
-      popupPath: popupPath ? String(popupPath).replace(/^\/+/, '') : null,
-      optionsPath: optionsPath ? String(optionsPath).replace(/^\/+/, '') : null,
-    };
-  }
-
-  const openExtWindows = new Map();
-
-  function openExtensionWindow(parentWin, ext, targetPage, mode) {
-    if (!ext || !targetPage) return { ok: false, error: 'Extension has no UI page.' };
-    const key = mode + ':' + ext.id;
-    const existing = openExtWindows.get(key);
-    if (existing && !existing.isDestroyed()) {
-      existing.focus();
-      return { ok: true };
-    }
-
-    const isPopup = mode === 'popup';
-    const width = isPopup ? 420 : 960;
-    const height = isPopup ? 600 : 680;
-    let x;
-    let y;
-    if (isPopup && parentWin && !parentWin.isDestroyed()) {
-      const b = parentWin.getBounds();
-      x = Math.max(b.x + 12, b.x + b.width - width - 24);
-      y = b.y + 82;
-    }
-
-    const extWin = new BrowserWindow({
-      width,
-      height,
-      x,
-      y,
-      minWidth: isPopup ? 320 : 640,
-      minHeight: isPopup ? 400 : 480,
-      title: isPopup ? ext.name : ext.name + ' — Settings',
-      autoHideMenuBar: true,
-      parent: isPopup && parentWin && !parentWin.isDestroyed() ? parentWin : undefined,
-      webPreferences: {
-        session: session.defaultSession,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-    extWin.setMenuBarVisibility(false);
-    extWin.webContents.setWindowOpenHandler(({ url }) => {
-      if (url.startsWith('chrome-extension://')) {
-        return {
-          action: 'allow',
-          overrideBrowserWindowOptions: {
-            width: 960,
-            height: 680,
-            autoHideMenuBar: true,
-            webPreferences: {
-              session: session.defaultSession,
-              contextIsolation: true,
-              nodeIntegration: false,
-              sandbox: true,
-            },
-          },
-        };
-      }
-      if (url.startsWith('http://') || url.startsWith('https://')) {
-        shell.openExternal(url);
-      }
-      return { action: 'deny' };
-    });
-    openExtWindows.set(key, extWin);
-    extWin.on('closed', () => {
-      openExtWindows.delete(key);
-    });
-
-    const targetUrl = 'chrome-extension://' + ext.id + '/' + targetPage;
-    extWin.loadURL(targetUrl).catch((err) => {
-      console.warn('Extension window load failed:', targetUrl, err.message);
-    });
-    return { ok: true };
-  }
-
   ipcMain.handle('extensions:list', () => {
     const extRoot = path.resolve(userExtensionsDir());
-    return session.defaultSession.getAllExtensions().map((ext) => {
+    return getExtApi(session.defaultSession).getAllExtensions().map((ext) => {
       const manifest = ext.manifest || {};
       let storeId = null;
       if (ext.path && path.resolve(ext.path).startsWith(extRoot + path.sep)) {
@@ -670,7 +869,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('extensions:openPopup', (e, id) => {
-    const ext = session.defaultSession.getAllExtensions().find((item) => item.id === id);
+    const ext = getExtApi(session.defaultSession).getAllExtensions().find((item) => item.id === id);
     if (!ext) return { ok: false, error: 'Extension not found.' };
     const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
     if (popupPath) return openExtensionWindow(getSenderWin(e), ext, popupPath, 'popup');
@@ -679,13 +878,14 @@ function registerIpc() {
   });
 
   ipcMain.handle('extensions:openOptions', (e, id) => {
-    const ext = session.defaultSession.getAllExtensions().find((item) => item.id === id);
+    const ext = getExtApi(session.defaultSession).getAllExtensions().find((item) => item.id === id);
     if (!ext) return { ok: false, error: 'Extension not found.' };
     const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
     if (optionsPath) return openExtensionWindow(getSenderWin(e), ext, optionsPath, 'options');
     if (popupPath) return openExtensionWindow(getSenderWin(e), ext, popupPath, 'popup');
     return { ok: false, error: 'This extension has no settings page.' };
   });
+
   ipcMain.handle('extensions:installStore', async (_, urlOrId) => {
     try {
       return await installFromChromeWebStore(urlOrId);
@@ -693,6 +893,7 @@ function registerIpc() {
       return { ok: false, error: err.message || 'Extension install failed.' };
     }
   });
+
   ipcMain.handle('extensions:load', async (e) => {
     const win = getSenderWin(e);
     const res = await dialog.showOpenDialog(win, {
@@ -701,25 +902,47 @@ function registerIpc() {
     });
     if (res.canceled || !res.filePaths[0]) return { ok: false };
     try {
-      const ext = await session.defaultSession.loadExtension(res.filePaths[0], {
+      const ext = await getExtApi(session.defaultSession).loadExtension(res.filePaths[0], {
         allowFileAccess: true,
       });
+      broadcast('extensions:updated');
       return { ok: true, name: ext.name, id: ext.id };
     } catch (err) {
       return { ok: false, error: err.message };
     }
   });
-  ipcMain.handle('extensions:remove', (_, id) => {
+
+  ipcMain.handle('extensions:remove', async (_, id) => {
     try {
-      const target = session.defaultSession.getAllExtensions().find((ext) => ext.id === id);
-      session.defaultSession.removeExtension(id);
+      const extApi = getExtApi(session.defaultSession);
+      const target = extApi.getAllExtensions().find((ext) => ext.id === id);
+      const extRoot = path.resolve(userExtensionsDir());
+      let storeId = null;
+      if (target && target.path && path.resolve(target.path).startsWith(extRoot + path.sep)) {
+        const folder = path.basename(target.path);
+        if (/^[a-p]{32}$/.test(folder)) storeId = folder;
+      }
+
+      if (storeId) {
+        try {
+          await uninstallCwsExtension(storeId, {
+            session: session.defaultSession,
+            extensionsPath: userExtensionsDir(),
+          });
+        } catch {
+          extApi.removeExtension(id);
+        }
+      } else {
+        extApi.removeExtension(id);
+      }
+
       if (target && target.path) {
-        const root = path.resolve(userExtensionsDir());
         const resolved = path.resolve(target.path);
-        if (resolved.startsWith(root + path.sep) && fs.existsSync(resolved)) {
+        if (resolved.startsWith(extRoot + path.sep) && fs.existsSync(resolved)) {
           fs.rmSync(resolved, { recursive: true, force: true });
         }
       }
+      broadcast('extensions:updated');
       return { ok: true };
     } catch (err) {
       return { ok: false, error: err.message };
@@ -728,11 +951,12 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
+  setupSessionHooks();
+  await setupChromeExtensionSystem();
   if (fs.existsSync(bundledExtensionsDir)) {
     await loadExtensionsFromDir(bundledExtensionsDir);
   }
   await loadExtensionsFromDir(userExtensionsDir());
-  setupSessionHooks();
   registerIpc();
   createBrowserWindow({ incognito: false });
 });

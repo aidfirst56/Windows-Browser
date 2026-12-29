@@ -7,6 +7,9 @@ files:
   - preload.js
   - renderer/**/*
   - config/**/*
+asarUnpack:
+  - node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js
+  - node_modules/electron-chrome-web-store/dist/chrome-web-store.preload.js
 win:
   executableName: DesktopBrowser
   signAndEditExecutable: false

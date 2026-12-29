@@ -1,11 +1,12 @@
-# Desktop Browser (Windows / Chromium) — v1.4.0 (Build 5)
+# Desktop Browser (Windows / Chromium) — v2.0.0 (Build 6)
 
-A modern Windows 10 / 11 desktop browser built on **Chromium** via **Electron**, synced directly with GitHub Actions for automatic `.exe` builds.
+A modern Windows 10 / 11 desktop browser built on **Chromium** via **Electron 44**, synced directly with GitHub Actions for automatic `.exe` builds.
 
-## What's New in v1.4.0 (Build 5)
-- **Real extension icons in the toolbar**: installed Chrome extensions (such as uBlock Origin Lite) now display their actual icon right inside the browser toolbar next to the Extensions button.
-- **Native popup & settings windows**: click any extension icon in the toolbar or click **Open** / **Settings** inside the Extensions Hub to open the extension's real `chrome-extension://` popup and options pages with full settings persistence.
-- **Rich extension cards**: displays real icons, resolved descriptions, clean button wrapping, and prevents the "Load Unpacked Folder" button from clipping on smaller windows.
+## What's New in v2.0.0 (Build 6)
+- **Upgraded to Electron 44** (modern 2026 Chromium baseline matching current Chrome Web Store extensions).
+- **Real Chrome Extension API Bridge (`electron-chrome-extensions`)**: registers every browser tab (`addTab` / `selectTab` / `removeTab`) so extensions like **uBlock Origin Lite**, **AdBlock**, and others receive real active-tab URLs, `chrome.tabs`, `chrome.windows`, `chrome.action`, and `chrome.runtime` APIs.
+- **Native Chrome Web Store Hook (`electron-chrome-web-store`)**: wires Google's Chrome Web Store preload directly into the session so the store's **Add to Chrome** button installs and auto-updates extensions directly inside the browser.
+- **Live extension sync**: installing or removing extensions from the store immediately updates toolbar icons and the Extensions Hub.
 
 ## Automated GitHub Actions Build
-Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-1.4.0.exe` automatically in **Actions**.
+Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-2.0.0.exe` automatically in **Actions**.

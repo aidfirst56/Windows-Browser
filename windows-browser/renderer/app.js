@@ -265,7 +265,7 @@ const I18N = {
   },
 };
 
-let appInfo = { version: '1.4.0', build: 5, incognito: false, partition: '', userAgent: '', chromium: '', electron: '', blockedCount: 0 };
+let appInfo = { version: '2.0.0', build: 6, incognito: false, partition: '', userAgent: '', chromium: '', electron: '', blockedCount: 0 };
 let config = null;
 let bookmarks = [];
 let installedExtensions = [];
@@ -541,7 +541,22 @@ function updateStoreBar() {
 
 storeBarManage.onclick = () => openHub('extensions');
 
-function createTab(initialUrl) {
+function getTabWebContentsId(tab) {
+  try {
+    return tab && tab.webview ? tab.webview.getWebContentsId() : null;
+  } catch {
+    return null;
+  }
+}
+
+function notifyActiveTabToExtensions(tab) {
+  const wcId = getTabWebContentsId(tab);
+  if (wcId && window.desktopBrowser.selectActiveTab) {
+    window.desktopBrowser.selectActiveTab(wcId);
+  }
+}
+
+function createTab(initialUrl, { activate = true, onReady = null } = {}) {
   const id = 'tab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
   const url = initialUrl || (config?.homeUrl || 'https://www.google.com');
   const wv = document.createElement('webview');
@@ -558,6 +573,15 @@ function createTab(initialUrl) {
   const tab = { id, url, title: t('newTab'), webview: wv };
   tabs.push(tab);
 
+  let readyNotified = false;
+  wv.addEventListener('dom-ready', () => {
+    if (!readyNotified && typeof onReady === 'function') {
+      readyNotified = true;
+      const wcId = getTabWebContentsId(tab);
+      if (wcId) onReady(wcId);
+    }
+    if (tab.id === activeTabId) notifyActiveTabToExtensions(tab);
+  });
   wv.addEventListener('page-title-updated', (e) => {
     tab.title = e.title || tab.url;
     renderTabs();
@@ -573,6 +597,7 @@ function createTab(initialUrl) {
       updateStarState();
       storeBarStatus.classList.add('hidden');
       updateStoreBar();
+      notifyActiveTabToExtensions(tab);
     }
     window.desktopBrowser.addHistory({ title: tab.title, url: e.url });
   });
@@ -584,6 +609,7 @@ function createTab(initialUrl) {
         updateStarState();
         storeBarStatus.classList.add('hidden');
         updateStoreBar();
+        notifyActiveTabToExtensions(tab);
       }
     }
   });
@@ -592,7 +618,13 @@ function createTab(initialUrl) {
     findCount.textContent = r.matches ? r.activeMatchOrdinal + '/' + r.matches : '0/0';
   });
 
-  switchTab(id);
+  if (activate) {
+    switchTab(id);
+  } else {
+    wv.classList.add('inactive');
+    renderTabs();
+  }
+  return tab;
 }
 
 function switchTab(id) {
@@ -604,6 +636,7 @@ function switchTab(id) {
   if (active) {
     omnibox.value = active.url;
     try { active.webview.setZoomFactor(zoomPercent / 100); } catch {}
+    notifyActiveTabToExtensions(active);
   }
   renderTabs();
   updateStarState();
@@ -1451,5 +1484,29 @@ window.addEventListener('keydown', (e) => {
     if (!panelModal.classList.contains('hidden') && activeHubSection === 'downloads') {
       openHub('downloads');
     }
+  });
+  window.desktopBrowser.onExtensionsUpdated(async () => {
+    await refreshExtensionsCache();
+    updateStoreBar();
+    if (!panelModal.classList.contains('hidden') && activeHubSection === 'extensions') {
+      openHub('extensions');
+    }
+  });
+  window.desktopBrowser.onCreateTabFromExtension((payload) => {
+    if (!payload) return;
+    createTab(payload.url || 'https://www.google.com', {
+      activate: payload.active !== false,
+      onReady: payload.requestId
+        ? (wcId) => window.desktopBrowser.notifyExtTabCreated(payload.requestId, wcId)
+        : null,
+    });
+  });
+  window.desktopBrowser.onSelectTabFromExtension((wcId) => {
+    const target = tabs.find((tab) => getTabWebContentsId(tab) === wcId);
+    if (target) switchTab(target.id);
+  });
+  window.desktopBrowser.onRemoveTabFromExtension((wcId) => {
+    const target = tabs.find((tab) => getTabWebContentsId(tab) === wcId);
+    if (target) closeTab(target.id);
   });
 })();
