@@ -379,19 +379,31 @@ export function ExtensionsPage({
           </p>
         </header>
 
-        <div className="bg-white dark:bg-[#191C24] border border-slate-900/10 dark:border-white/10 rounded-xl p-5 space-y-2">
-          <div className="text-sm font-semibold text-slate-900 dark:text-white">
-            {t.extensionsNoteTitle}
+        <div className="bg-white dark:bg-[#191C24] border border-slate-900/10 dark:border-white/10 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-sm font-semibold text-slate-900 dark:text-white">
+              {t.extensionsNoteTitle}
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {t.extensionsNoteBody}
+            </p>
+            <div
+              dir="ltr"
+              className="w-fit mt-1 px-2.5 py-1 rounded-md bg-[#F2F4F8] dark:bg-[#111318] font-mono text-[11px] text-slate-700 dark:text-slate-200"
+            >
+              session.defaultSession.loadExtension()
+            </div>
           </div>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            {t.extensionsNoteBody}
-          </p>
-          <div
-            dir="ltr"
-            className="w-fit mt-1 px-2.5 py-1 rounded-md bg-[#F2F4F8] dark:bg-[#111318] font-mono text-[11px] text-slate-700 dark:text-slate-200"
+          <a
+            href="https://chromewebstore.google.com/category/extensions"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-10 px-4 rounded-lg text-xs font-medium text-white flex items-center justify-center gap-2 shrink-0 whitespace-nowrap hover:opacity-92 transition-opacity"
+            style={{ backgroundColor: 'var(--accent)' }}
           >
-            session.defaultSession.loadExtension()
-          </div>
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{language === 'en' ? 'Open Chrome Web Store' : 'فتح متجر كروم للإضافات'}</span>
+          </a>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

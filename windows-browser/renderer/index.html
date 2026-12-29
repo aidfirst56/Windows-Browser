@@ -198,16 +198,37 @@
       </div>
     </div>
 
-    <!-- Reusable Modal Overlay -->
+    <!-- Modern Unified Sidebar Hub Modal -->
     <div class="modal hidden" id="panel-modal">
-      <div class="modal-card" id="panel-card">
-        <div class="modal-header">
-          <strong id="panel-title">Panel</strong>
-          <button class="icon-btn small" id="panel-close" title="Close">
-            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-        <div class="modal-body" id="panel-body"></div>
+      <div class="hub-card" id="panel-card">
+        <aside class="hub-sidebar">
+          <div class="hub-brand">
+            <span class="hub-logo">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M3 12h18"/></svg>
+            </span>
+            <div>
+              <div class="hub-brand-name" id="hub-brand-name">Desktop Browser</div>
+              <div class="hub-brand-ver" id="hub-brand-ver">v1.2.0 · Build 3</div>
+            </div>
+          </div>
+          <div class="hub-search-wrap">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="hub-search" type="text" placeholder="Search settings..." />
+          </div>
+          <nav class="hub-nav" id="hub-nav"></nav>
+        </aside>
+        <section class="hub-main">
+          <div class="hub-header">
+            <div>
+              <h2 id="panel-title">Settings</h2>
+              <p id="panel-subtitle"></p>
+            </div>
+            <button class="icon-btn" id="panel-close" title="Close (Esc)">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="hub-body" id="panel-body"></div>
+        </section>
       </div>
     </div>
 

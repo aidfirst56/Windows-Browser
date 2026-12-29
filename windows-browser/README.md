@@ -1,19 +1,14 @@
-# Desktop Browser (Windows / Chromium) — v1.1.0 (Build 2)
+# Desktop Browser (Windows / Chromium) — v1.2.0 (Build 3)
 
 A modern Windows 10 / 11 desktop browser built on **Chromium** via **Electron**, synced directly with GitHub Actions for automatic `.exe` builds.
 
-## What's New in v1.1.0 (Build 2)
-- **Blended Main Menu (`⋮`)** inspired by Chrome, Maxthon, and Firefox:
-  - Privacy Shield status toggle banner
-  - Quick tiles: **New tab**, **New window**, **Incognito**
-  - Grouped library: **History (`Ctrl+H`)**, **Downloads (`Ctrl+J`)**, **Bookmarks (`Ctrl+B`)**, **Extensions (`Ctrl+Shift+E`)**, **Delete browsing data (`Ctrl+Shift+Del`)**
-  - Segmented controls: **Zoom (`−` / `100%` / `+` / Fullscreen)**, **Save as (Screenshot / PDF / HTML)**, **Tools (Find / Print / DevTools)**
-  - **Translate page**, **Custom UI**, and **Exit / Settings / Help** footer
-- **Multi-Tab Bar** with live titles and Incognito window isolation.
-- **Bookmarks Bar** and star button inside the address bar.
-- **Find-in-Page Bar (`Ctrl+F`)**.
-- **Full Settings Panel** (English default + Arabic RTL toggle, Light/Dark theme, Accent swatches, Search Engine, Home URL, Privacy controls, Version & Build).
-- **Chrome Web Store Extensions Manager** (CRX2/CRX3 URL/ID installer + Load Unpacked Folder + Remove).
+## What's New in v1.2.0 (Build 3)
+- **Fixed window-close crash** (`TypeError: Object has been destroyed` in `main.js`).
+- **Unified Sidebar Hub** replacing basic popups:
+  - One sleek full-height workspace connecting **Appearance**, **Search & Startup**, **Privacy & Security**, **Performance**, **History** (grouped by Today/Earlier with accurate page titles), **Bookmarks** (2-column card grid), **Downloads** (status pills + Show in Folder), **Extensions**, and **About & Shortcuts**.
+  - Modern pill toggle switches, settings search bar, live blocked-tracker stats, and selective data clearing.
+- **Open Chrome Web Store button** right inside the Extensions tab to jump straight to `chromewebstore.google.com/category/extensions`.
+- **Full English (default) & Arabic (RTL) support**.
 
 ## Automated GitHub Actions Build
-Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` triggers **Build Windows Browser** in the **Actions** tab and uploads `DesktopBrowser-Setup-1.1.0.exe` as an artifact.
+Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-1.2.0.exe` automatically in **Actions**.

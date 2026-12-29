@@ -3,8 +3,8 @@ const path = require('node:path');
 const fs = require('node:fs');
 const JSZip = require('jszip');
 
-const APP_VERSION = '1.1.0';
-const APP_BUILD = 2;
+const APP_VERSION = '1.2.0';
+const APP_BUILD = 3;
 
 const bundledConfigPath = path.join(__dirname, 'config', 'browser-config.json');
 const bundledExtensionsDir = path.join(__dirname, 'extensions');
@@ -208,7 +208,9 @@ function setupSessionHooks() {
       const filtered = list.filter((d) => d.id !== record.id);
       writeJsonFile(userDownloadsPath(), [record, ...filtered].slice(0, 100));
       BrowserWindow.getAllWindows().forEach((w) => {
-        w.webContents.send('downloads:updated');
+        if (!w.isDestroyed() && !w.webContents.isDestroyed()) {
+          w.webContents.send('downloads:updated');
+        }
       });
     };
     item.on('updated', () => {
@@ -247,13 +249,14 @@ function createBrowserWindow({ incognito = false } = {}) {
     },
   });
 
-  windowMeta.set(win.webContents.id, {
+  const wcId = win.webContents.id;
+  windowMeta.set(wcId, {
     incognito,
     partition: incognito ? 'incognito-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) : 'persist:default',
   });
 
   win.on('closed', () => {
-    windowMeta.delete(win.webContents.id);
+    windowMeta.delete(wcId);
   });
 
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -316,12 +319,26 @@ function registerIpc() {
     if (meta && meta.incognito) return true;
     if (!entry || !entry.url) return false;
     const list = readJsonFile(userHistoryPath(), []);
+    const existing = list.find((item) => item.url === entry.url);
+    const cleanedTitle =
+      entry.title && entry.title !== 'New tab' && entry.title !== 'لسان جديد'
+        ? entry.title
+        : existing?.title || entry.url;
     const filtered = list.filter((item) => item.url !== entry.url);
     const next = [
-      { id: 'h-' + Date.now(), title: entry.title || entry.url, url: entry.url, visitedAt: Date.now() },
+      { id: 'h-' + Date.now(), title: cleanedTitle, url: entry.url, visitedAt: Date.now() },
       ...filtered,
     ].slice(0, 200);
     writeJsonFile(userHistoryPath(), next);
+    return true;
+  });
+  ipcMain.handle('history:updateTitle', (_, payload) => {
+    if (!payload || !payload.url || !payload.title) return false;
+    const list = readJsonFile(userHistoryPath(), []);
+    const idx = list.findIndex((item) => item.url === payload.url);
+    if (idx === -1) return false;
+    list[idx].title = payload.title;
+    writeJsonFile(userHistoryPath(), list);
     return true;
   });
   ipcMain.handle('history:remove', (_, id) => {
@@ -353,11 +370,14 @@ function registerIpc() {
     return true;
   });
 
-  ipcMain.handle('data:clear', async () => {
-    writeJsonFile(userHistoryPath(), []);
-    writeJsonFile(userDownloadsPath(), []);
-    await session.defaultSession.clearCache();
-    await session.defaultSession.clearStorageData({ storages: ['cookies', 'localstorage'] });
+  ipcMain.handle('data:clear', async (_, opts) => {
+    const options = opts || { history: true, downloads: true, cookies: true, cache: true };
+    if (options.history) writeJsonFile(userHistoryPath(), []);
+    if (options.downloads) writeJsonFile(userDownloadsPath(), []);
+    if (options.cache) await session.defaultSession.clearCache();
+    if (options.cookies) {
+      await session.defaultSession.clearStorageData({ storages: ['cookies', 'localstorage'] });
+    }
     return true;
   });
 
