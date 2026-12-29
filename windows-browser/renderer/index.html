@@ -72,6 +72,24 @@
     <!-- Bookmarks Bar -->
     <div class="bookmarks-bar" id="bookmarks-bar"></div>
 
+    <!-- Chrome Web Store One-Click Install Bar -->
+    <div class="store-bar hidden" id="store-bar">
+      <div class="store-bar-info">
+        <span class="store-bar-icon">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>
+        </span>
+        <div class="store-bar-text">
+          <div class="store-bar-title" id="store-bar-title">Chrome Web Store Extension</div>
+          <div class="store-bar-sub" id="store-bar-sub">One-click install directly into Desktop Browser</div>
+        </div>
+      </div>
+      <div class="store-bar-actions">
+        <span class="store-bar-status hidden" id="store-bar-status"></span>
+        <button class="btn-secondary hidden" id="store-bar-manage">Manage</button>
+        <button class="btn-primary" id="store-bar-install">Install Extension</button>
+      </div>
+    </div>
+
     <!-- Find in Page Bar -->
     <div class="find-bar hidden" id="find-bar">
       <input id="find-input" type="text" placeholder="Find in page..." />
@@ -208,7 +226,7 @@
             </span>
             <div>
               <div class="hub-brand-name" id="hub-brand-name">Desktop Browser</div>
-              <div class="hub-brand-ver" id="hub-brand-ver">v1.2.0 · Build 3</div>
+              <div class="hub-brand-ver" id="hub-brand-ver">v1.3.0 · Build 4</div>
             </div>
           </div>
           <div class="hub-search-wrap">

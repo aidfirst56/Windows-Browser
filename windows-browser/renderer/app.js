@@ -13,6 +13,13 @@ const panelBody = document.getElementById('panel-body');
 const hubNav = document.getElementById('hub-nav');
 const hubSearch = document.getElementById('hub-search');
 const toastEl = document.getElementById('toast');
+const storeBar = document.getElementById('store-bar');
+const storeBarTitle = document.getElementById('store-bar-title');
+const storeBarSub = document.getElementById('store-bar-sub');
+const storeBarStatus = document.getElementById('store-bar-status');
+const storeBarManage = document.getElementById('store-bar-manage');
+const storeBarInstall = document.getElementById('store-bar-install');
+const btnTbExt = document.getElementById('btn-tb-ext');
 
 const CHROME_STORE_URL = 'https://chromewebstore.google.com/category/extensions';
 
@@ -87,8 +94,14 @@ const I18N = {
     extUrlPh: 'Paste Chrome Web Store URL or 32-char ID...',
     extDownloading: 'Downloading & unpacking from Chrome Web Store...',
     extStoreTitle: 'Browse Chrome Web Store',
-    extStoreDesc: 'Open the store in a new tab, copy the link of any extension you like, paste it below, and click Install.',
+    extStoreDesc: 'Open any extension page in the store — a direct Install Extension bar will appear right at the top, or paste the link below.',
     extStoreBtn: 'Open Chrome Web Store',
+    storeBarSub: 'One-click install directly into Desktop Browser (replaces Store button)',
+    storeBarInstall: 'Install Extension',
+    storeBarInstalling: 'Installing...',
+    storeBarInstalled: 'Installed',
+    storeBarRemove: 'Remove',
+    storeBarManage: 'Manage',
     groupSettings: 'Preferences',
     groupLibrary: 'Library & Tools',
     navAppearance: 'Appearance',
@@ -182,8 +195,14 @@ const I18N = {
     extUrlPh: 'الصق رابط إضافة من متجر كروم أو معرّفها...',
     extDownloading: 'جاري التنزيل وفك الضغط من متجر كروم...',
     extStoreTitle: 'تصفح متجر كروم للإضافات',
-    extStoreDesc: 'افتح المتجر في لسان جديد، ثم انسخ رابط الإضافة التي تريدها والصقه بالأسفل واضغط تثبيت.',
+    extStoreDesc: 'افتح صفحة أي إضافة في المتجر وسيظهر لك شريط تثبيت مباشر في الأعلى بضغطة واحدة، أو الصق الرابط بالأسفل.',
     extStoreBtn: 'فتح متجر كروم للإضافات',
+    storeBarSub: 'تثبيت مباشر بضغطة واحدة داخل المتصفح (بديل زر المتجر)',
+    storeBarInstall: 'تثبيت الإضافة',
+    storeBarInstalling: 'جاري التثبيت...',
+    storeBarInstalled: 'مُثبّتة',
+    storeBarRemove: 'إزالة',
+    storeBarManage: 'الإضافات',
     groupSettings: 'التفضيلات',
     groupLibrary: 'المكتبة والأدوات',
     navAppearance: 'المظهر والتخصيص',
@@ -237,9 +256,11 @@ const I18N = {
   },
 };
 
-let appInfo = { version: '1.2.0', build: 3, incognito: false, partition: 'persist:default', chromium: '', electron: '', blockedCount: 0 };
+let appInfo = { version: '1.3.0', build: 4, incognito: false, partition: '', userAgent: '', chromium: '', electron: '', blockedCount: 0 };
 let config = null;
 let bookmarks = [];
+let installedExtensions = [];
+let storeBarBusy = false;
 let tabs = [];
 let activeTabId = null;
 let activeHubSection = 'appearance';
@@ -309,6 +330,7 @@ function applyConfig() {
 
   const toolbar = document.querySelector('.toolbar');
   if (toolbar) toolbar.style.padding = config.compactMode ? '4px 10px' : '7px 12px';
+  updateStoreBar();
 }
 
 async function saveConfigPatch(patch) {
@@ -377,12 +399,119 @@ function renderBookmarksBar() {
   });
 }
 
+function parseStoreExtensionUrl(url) {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const isStore =
+      (u.hostname === 'chromewebstore.google.com' && u.pathname.includes('/detail/')) ||
+      (u.hostname === 'chrome.google.com' && u.pathname.includes('/webstore/detail/'));
+    if (!isStore) return null;
+    const match = u.pathname.match(/\/([a-p]{32})(?:\/|$)/);
+    if (!match) return null;
+    const slugMatch = u.pathname.match(/\/detail\/([^/]+)\/[a-p]{32}/);
+    const slugName = slugMatch
+      ? decodeURIComponent(slugMatch[1]).replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+      : 'Chrome Extension';
+    return { id: match[1], name: slugName, url };
+  } catch {
+    return null;
+  }
+}
+
+async function refreshExtensionsCache() {
+  try {
+    installedExtensions = await window.desktopBrowser.listExtensions();
+  } catch {
+    installedExtensions = [];
+  }
+}
+
+function updateStoreBar() {
+  const tab = getActiveTab();
+  const detected = tab ? parseStoreExtensionUrl(tab.url) : null;
+  btnTbExt.classList.toggle('ext-ready', Boolean(detected));
+  if (!detected) {
+    storeBar.classList.add('hidden');
+    return;
+  }
+
+  const cleanTitle =
+    tab.title && tab.title !== t('newTab') && !tab.title.startsWith('http')
+      ? tab.title.replace(/\s*[-–|]\s*Chrome Web Store.*$/i, '').trim()
+      : detected.name;
+
+  storeBarTitle.textContent = cleanTitle || detected.name;
+  storeBarSub.textContent = t('storeBarSub') + ' · ' + detected.id.slice(0, 8) + '...';
+  storeBarManage.textContent = t('storeBarManage');
+
+  const existing = installedExtensions.find((e) => e.storeId === detected.id);
+  storeBar.classList.remove('hidden');
+
+  if (storeBarBusy) {
+    storeBarInstall.disabled = true;
+    storeBarInstall.textContent = t('storeBarInstalling');
+    return;
+  }
+
+  storeBarInstall.disabled = false;
+  if (existing) {
+    storeBarStatus.className = 'store-bar-status ok';
+    storeBarStatus.textContent = t('storeBarInstalled');
+    storeBarStatus.classList.remove('hidden');
+    storeBarManage.classList.remove('hidden');
+    storeBarInstall.className = 'btn-danger';
+    storeBarInstall.textContent = t('storeBarRemove');
+    storeBarInstall.onclick = async () => {
+      storeBarBusy = true;
+      updateStoreBar();
+      await window.desktopBrowser.removeExtension(existing.id);
+      await refreshExtensionsCache();
+      storeBarBusy = false;
+      storeBarStatus.classList.add('hidden');
+      showToast(t('remove'));
+      updateStoreBar();
+    };
+  } else {
+    storeBarManage.classList.add('hidden');
+    storeBarInstall.className = 'btn-primary';
+    storeBarInstall.textContent = t('storeBarInstall');
+    storeBarInstall.onclick = async () => {
+      storeBarBusy = true;
+      storeBarStatus.className = 'store-bar-status';
+      storeBarStatus.textContent = t('extDownloading');
+      storeBarStatus.classList.remove('hidden');
+      updateStoreBar();
+      const res = await window.desktopBrowser.installStoreExtension(detected.id);
+      storeBarBusy = false;
+      if (res && res.ok) {
+        await refreshExtensionsCache();
+        showToast((res.name || cleanTitle) + ' — ' + t('storeBarInstalled'));
+        storeBarStatus.className = 'store-bar-status ok';
+        storeBarStatus.textContent = t('storeBarInstalled');
+      } else {
+        storeBarStatus.className = 'store-bar-status err';
+        storeBarStatus.textContent = (res && res.error) || 'Installation failed.';
+        storeBarStatus.title = storeBarStatus.textContent;
+      }
+      updateStoreBar();
+    };
+  }
+}
+
+storeBarManage.onclick = () => openHub('extensions');
+
 function createTab(initialUrl) {
   const id = 'tab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
   const url = initialUrl || (config?.homeUrl || 'https://www.google.com');
   const wv = document.createElement('webview');
   wv.setAttribute('allowpopups', '');
-  wv.setAttribute('partition', appInfo.partition);
+  if (appInfo.partition) {
+    wv.setAttribute('partition', appInfo.partition);
+  }
+  if (appInfo.userAgent) {
+    wv.setAttribute('useragent', appInfo.userAgent);
+  }
   wv.src = url;
   viewport.appendChild(wv);
 
@@ -395,12 +524,15 @@ function createTab(initialUrl) {
     if (tab.url && e.title) {
       window.desktopBrowser.updateHistoryTitle({ url: tab.url, title: e.title });
     }
+    if (tab.id === activeTabId) updateStoreBar();
   });
   wv.addEventListener('did-navigate', (e) => {
     tab.url = e.url;
     if (tab.id === activeTabId) {
       omnibox.value = e.url;
       updateStarState();
+      storeBarStatus.classList.add('hidden');
+      updateStoreBar();
     }
     window.desktopBrowser.addHistory({ title: tab.title, url: e.url });
   });
@@ -410,6 +542,8 @@ function createTab(initialUrl) {
       if (tab.id === activeTabId) {
         omnibox.value = e.url;
         updateStarState();
+        storeBarStatus.classList.add('hidden');
+        updateStoreBar();
       }
     }
   });
@@ -433,6 +567,8 @@ function switchTab(id) {
   }
   renderTabs();
   updateStarState();
+  storeBarStatus.classList.add('hidden');
+  updateStoreBar();
 }
 
 function closeTab(id) {
@@ -959,14 +1095,14 @@ async function renderExtensions(root) {
 
   folderBtn.onclick = async () => {
     const res = await window.desktopBrowser.loadExtension();
-    if (res.ok) { showToast(res.name); openHub('extensions'); }
+    if (res.ok) { await refreshExtensionsCache(); updateStoreBar(); showToast(res.name); openHub('extensions'); }
     else if (res.error) status.textContent = res.error;
   };
   installBtn.onclick = async () => {
     if (!urlInput.value.trim()) return;
     status.textContent = t('extDownloading');
     const res = await window.desktopBrowser.installStoreExtension(urlInput.value.trim());
-    if (res.ok) { showToast(res.name); openHub('extensions'); }
+    if (res.ok) { await refreshExtensionsCache(); updateStoreBar(); showToast(res.name); openHub('extensions'); }
     else status.textContent = res.error || 'Failed.';
   };
 
@@ -995,6 +1131,8 @@ async function renderExtensions(root) {
     del.textContent = t('remove');
     del.onclick = async () => {
       await window.desktopBrowser.removeExtension(ext.id);
+      await refreshExtensionsCache();
+      updateStoreBar();
       openHub('extensions');
     };
     actions.appendChild(del);
@@ -1208,6 +1346,7 @@ window.addEventListener('keydown', (e) => {
   appInfo = await window.desktopBrowser.getAppInfo();
   config = await window.desktopBrowser.getConfig();
   bookmarks = await window.desktopBrowser.getBookmarks();
+  await refreshExtensionsCache();
   if (appInfo.incognito) {
     document.getElementById('incognito-badge').classList.remove('hidden');
   }

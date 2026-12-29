@@ -1,14 +1,12 @@
-# Desktop Browser (Windows / Chromium) — v1.2.0 (Build 3)
+# Desktop Browser (Windows / Chromium) — v1.3.0 (Build 4)
 
 A modern Windows 10 / 11 desktop browser built on **Chromium** via **Electron**, synced directly with GitHub Actions for automatic `.exe` builds.
 
-## What's New in v1.2.0 (Build 3)
-- **Fixed window-close crash** (`TypeError: Object has been destroyed` in `main.js`).
-- **Unified Sidebar Hub** replacing basic popups:
-  - One sleek full-height workspace connecting **Appearance**, **Search & Startup**, **Privacy & Security**, **Performance**, **History** (grouped by Today/Earlier with accurate page titles), **Bookmarks** (2-column card grid), **Downloads** (status pills + Show in Folder), **Extensions**, and **About & Shortcuts**.
-  - Modern pill toggle switches, settings search bar, live blocked-tracker stats, and selective data clearing.
-- **Open Chrome Web Store button** right inside the Extensions tab to jump straight to `chromewebstore.google.com/category/extensions`.
-- **Full English (default) & Arabic (RTL) support**.
+## What's New in v1.3.0 (Build 4)
+- **Fixed extension session mismatch**: normal browser tabs now share Electron's default session directly so installed extensions, Privacy Shield, Do Not Track, downloads, and cache clearing apply to every tab.
+- **Chrome User-Agent & Client Hints**: sends standard Google Chrome `User-Agent` and `sec-ch-ua` headers so Chrome Web Store no longer blocks pages with "Switch to Chrome".
+- **One-Click Chrome Web Store Install Bar**: opening any extension page on `chromewebstore.google.com/detail/...` automatically displays an in-browser install bar right above the page to download, unpack, and load the extension directly without copying links.
+- **Upgraded CRX Downloader**: sends the active Chromium version, platform parameters, and Chrome headers, handles HTTP `204` / empty packages cleanly, and replaces existing copies automatically.
 
 ## Automated GitHub Actions Build
-Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-1.2.0.exe` automatically in **Actions**.
+Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-1.3.0.exe` automatically in **Actions**.

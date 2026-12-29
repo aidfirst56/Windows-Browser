@@ -3,8 +3,16 @@ const path = require('node:path');
 const fs = require('node:fs');
 const JSZip = require('jszip');
 
-const APP_VERSION = '1.2.0';
-const APP_BUILD = 3;
+const APP_VERSION = '1.3.0';
+const APP_BUILD = 4;
+
+const CHROME_VERSION = process.versions.chrome || '130.0.6723.137';
+const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '130';
+const CHROME_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' +
+  CHROME_VERSION +
+  ' Safari/537.36';
+app.userAgentFallback = CHROME_UA;
 
 const bundledConfigPath = path.join(__dirname, 'config', 'browser-config.json');
 const bundledExtensionsDir = path.join(__dirname, 'extensions');
@@ -122,20 +130,57 @@ async function installFromChromeWebStore(input) {
   }
 
   const crxUrl =
-    'https://clients2.google.com/service/update2/crx?response=redirect&prodversion=130.0.0.0&acceptformat=crx2,crx3&x=id%3D' +
+    'https://clients2.google.com/service/update2/crx?response=redirect' +
+    '&os=win&arch=x64&os_arch=x86_64&nacl_arch=x86-64' +
+    '&prod=chromecrx&prodchannel=unknown&lang=en-US' +
+    '&prodversion=' +
+    encodeURIComponent(CHROME_VERSION) +
+    '&acceptformat=crx2,crx3&x=id%3D' +
     extId +
-    '%26uc';
+    '%26installsource%3Dondemand%26uc';
 
-  const response = await fetch(crxUrl, { redirect: 'follow' });
+  const response = await fetch(crxUrl, {
+    redirect: 'follow',
+    headers: {
+      'User-Agent': CHROME_UA,
+      Accept: 'application/x-chrome-extension,application/octet-stream,*/*',
+    },
+  });
+
+  if (response.status === 204) {
+    return {
+      ok: false,
+      error:
+        'Chrome Web Store returned no package for this Chromium version (' +
+        CHROME_VERSION +
+        '). This extension may require a newer Chrome release or be restricted.',
+    };
+  }
   if (!response.ok) {
     return { ok: false, error: 'Failed to download extension (HTTP ' + response.status + ').' };
   }
 
   const arrayBuffer = await response.arrayBuffer();
   const crxBuffer = Buffer.from(arrayBuffer);
+  if (crxBuffer.length < 16) {
+    return {
+      ok: false,
+      error: 'Chrome Web Store returned an empty CRX package.',
+    };
+  }
   const zipBuffer = stripCrxHeader(crxBuffer);
 
+  // Unload existing copy with same store directory before overwriting
   const targetDir = path.join(userExtensionsDir(), extId);
+  const resolvedTarget = path.resolve(targetDir);
+  for (const existing of session.defaultSession.getAllExtensions()) {
+    if (existing.path && path.resolve(existing.path) === resolvedTarget) {
+      try {
+        session.defaultSession.removeExtension(existing.id);
+      } catch {}
+    }
+  }
+
   await extractZipSafely(zipBuffer, targetDir);
 
   if (!fs.existsSync(path.join(targetDir, 'manifest.json'))) {
@@ -143,8 +188,18 @@ async function installFromChromeWebStore(input) {
     return { ok: false, error: 'Downloaded archive does not contain manifest.json.' };
   }
 
-  const ext = await session.defaultSession.loadExtension(targetDir, { allowFileAccess: true });
-  return { ok: true, id: ext.id, name: ext.name, storeId: extId };
+  try {
+    const ext = await session.defaultSession.loadExtension(targetDir, { allowFileAccess: true });
+    return { ok: true, id: ext.id, name: ext.name, storeId: extId };
+  } catch (err) {
+    fs.rmSync(targetDir, { recursive: true, force: true });
+    return {
+      ok: false,
+      error:
+        'Downloaded successfully, but Electron Chromium rejected this extension: ' +
+        (err?.message || 'unsupported manifest API.'),
+    };
+  }
 }
 
 async function loadExtensionsFromDir(dir) {
@@ -166,6 +221,26 @@ async function loadExtensionsFromDir(dir) {
   }
 }
 
+function applyChromeHeaders(targetSession) {
+  targetSession.setUserAgent(CHROME_UA);
+  targetSession.webRequest.onBeforeSendHeaders((details, callback) => {
+    const current = loadConfig();
+    details.requestHeaders['User-Agent'] = CHROME_UA;
+    details.requestHeaders['sec-ch-ua'] =
+      '"Chromium";v="' +
+      CHROME_MAJOR +
+      '", "Google Chrome";v="' +
+      CHROME_MAJOR +
+      '", "Not_A Brand";v="99"';
+    details.requestHeaders['sec-ch-ua-mobile'] = '?0';
+    details.requestHeaders['sec-ch-ua-platform'] = '"Windows"';
+    if (current.privacy.doNotTrack) {
+      details.requestHeaders['DNT'] = '1';
+    }
+    callback({ requestHeaders: details.requestHeaders });
+  });
+}
+
 let networkHooksReady = false;
 function setupSessionHooks() {
   if (networkHooksReady) return;
@@ -185,13 +260,7 @@ function setupSessionHooks() {
     }
   );
 
-  session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
-    const current = loadConfig();
-    if (current.privacy.doNotTrack) {
-      details.requestHeaders['DNT'] = '1';
-    }
-    callback({ requestHeaders: details.requestHeaders });
-  });
+  applyChromeHeaders(session.defaultSession);
 
   session.defaultSession.on('will-download', (_, item) => {
     const record = {
@@ -250,10 +319,13 @@ function createBrowserWindow({ incognito = false } = {}) {
   });
 
   const wcId = win.webContents.id;
-  windowMeta.set(wcId, {
-    incognito,
-    partition: incognito ? 'incognito-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) : 'persist:default',
-  });
+  const partition = incognito
+    ? 'incognito-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)
+    : '';
+  if (incognito) {
+    applyChromeHeaders(session.fromPartition(partition));
+  }
+  windowMeta.set(wcId, { incognito, partition });
 
   win.on('closed', () => {
     windowMeta.delete(wcId);
@@ -267,13 +339,14 @@ function registerIpc() {
   const getSenderWin = (event) => BrowserWindow.fromWebContents(event.sender);
 
   ipcMain.handle('app:info', (event) => {
-    const meta = windowMeta.get(event.sender.id) || { incognito: false, partition: 'persist:default' };
+    const meta = windowMeta.get(event.sender.id) || { incognito: false, partition: '' };
     return {
       version: APP_VERSION,
       build: APP_BUILD,
       platform: process.platform,
       chromium: process.versions.chrome,
       electron: process.versions.electron,
+      userAgent: CHROME_UA,
       incognito: meta.incognito,
       partition: meta.partition,
       blockedCount,
@@ -423,11 +496,20 @@ function registerIpc() {
   });
 
   ipcMain.handle('extensions:list', () => {
-    return session.defaultSession.getAllExtensions().map((ext) => ({
-      id: ext.id,
-      name: ext.name,
-      version: ext.manifest?.version || '1.0',
-    }));
+    const extRoot = path.resolve(userExtensionsDir());
+    return session.defaultSession.getAllExtensions().map((ext) => {
+      let storeId = null;
+      if (ext.path && path.resolve(ext.path).startsWith(extRoot + path.sep)) {
+        const folder = path.basename(ext.path);
+        if (/^[a-p]{32}$/.test(folder)) storeId = folder;
+      }
+      return {
+        id: ext.id,
+        name: ext.name,
+        version: ext.manifest?.version || '1.0',
+        storeId,
+      };
+    });
   });
   ipcMain.handle('extensions:installStore', async (_, urlOrId) => {
     try {

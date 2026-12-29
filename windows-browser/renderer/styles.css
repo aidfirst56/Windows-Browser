@@ -254,6 +254,86 @@ svg {
 .bm-chip:hover { background: var(--hover); }
 .bm-empty { font-size: 11px; color: var(--muted); padding: 0 4px; }
 
+/* Toolbar Extension Ready Dot */
+.icon-btn { position: relative; }
+.icon-btn.ext-ready {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.icon-btn.ext-ready::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Chrome Web Store One-Click Install Bar */
+.store-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, var(--accent-soft), var(--surface));
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.store-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.store-bar-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.store-bar-icon svg { width: 17px; height: 17px; }
+.store-bar-text { min-width: 0; }
+.store-bar-title {
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.store-bar-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.store-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.store-bar-status {
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.store-bar-status.ok { color: #16a34a; font-weight: 600; }
+.store-bar-status.err { color: var(--danger); }
+
 /* Find bar */
 .find-bar {
   display: flex;
