@@ -1,0 +1,37 @@
+name: Build Windows Browser
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'windows-browser/**'
+      - '.github/workflows/build-windows.yml'
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Windows browser dependencies
+        working-directory: windows-browser
+        run: npm install
+
+      - name: Build Windows Installer (.exe)
+        working-directory: windows-browser
+        run: npm run dist:win
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-desktop-browser
+          path: windows-browser/dist/*.exe

@@ -1,0 +1,21 @@
+appId: com.desktopbrowser.chromium
+productName: DesktopBrowser
+directories:
+  output: dist
+files:
+  - main.js
+  - preload.js
+  - renderer/**/*
+  - config/**/*
+win:
+  executableName: DesktopBrowser
+  signAndEditExecutable: false
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: DesktopBrowser
+  artifactName: "DesktopBrowser-Setup-${version}.${ext}"

@@ -1,0 +1,25 @@
+{
+  "browserName": "Desktop Browser",
+  "language": "en",
+  "theme": "light",
+  "accentColor": "#2563EB",
+  "tabLayout": "horizontal",
+  "showBookmarksBar": true,
+  "micaBlur": 70,
+  "zoomPercent": 100,
+  "searchEngine": "google",
+  "searchQueryUrl": "https://www.google.com/search?q=",
+  "homeUrl": "https://www.google.com",
+  "privacy": {
+    "adBlockerEnabled": true,
+    "privacyLevel": "standard",
+    "blockThirdPartyCookies": true,
+    "httpsOnly": true,
+    "doNotTrack": true
+  },
+  "performance": {
+    "memorySaver": true,
+    "hardwareAcceleration": true,
+    "smoothScrolling": true
+  }
+}

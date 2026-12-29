@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desktop Browser</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-theme="light">
+    <header class="titlebar">
+      <div class="brand-title">Desktop Browser</div>
+      <div class="window-controls">
+        <button id="btn-lang" title="Switch language">ع</button>
+        <button id="btn-theme" title="Toggle dark mode">◐</button>
+        <button id="btn-min" title="Minimize">—</button>
+        <button id="btn-max" title="Maximize">□</button>
+        <button id="btn-close" class="danger" title="Close">×</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <button id="btn-back" title="Back">←</button>
+      <button id="btn-forward" title="Forward">→</button>
+      <button id="btn-reload" title="Reload">↻</button>
+      <button id="btn-ext" title="Extensions">🧩</button>
+      <input id="omnibox" type="text" placeholder="Search the web or enter URL..." />
+      <button id="btn-go">Go</button>
+    </div>
+
+    <main class="viewport">
+      <webview id="webview" src="https://www.google.com" allowpopups></webview>
+    </main>
+
+    <div class="ext-modal hidden" id="ext-modal">
+      <div class="ext-card">
+        <div class="ext-header">
+          <strong id="ext-title">Extensions Manager</strong>
+          <button id="btn-ext-close" title="Close">×</button>
+        </div>
+        <div class="ext-install-row">
+          <input id="ext-url" type="text" placeholder="Paste Chrome Web Store URL or Extension ID..." />
+          <button id="btn-ext-install" class="primary">Install</button>
+        </div>
+        <div class="ext-status" id="ext-status"></div>
+        <div class="ext-actions">
+          <button id="btn-ext-folder">Load Unpacked Folder</button>
+        </div>
+        <ul class="ext-list" id="ext-list"></ul>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

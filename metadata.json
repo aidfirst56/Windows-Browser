@@ -1,0 +1,6 @@
+{
+  "name": "بناء متصفح انترنت لسطح المكتب",
+  "description": "مشروع متصفح إنترنت عصري لنظام ويندوز مبني على نواة كروميوم بواجهة أنيقة ولوحة خيارات متكاملة وحزمة ملفات قابلة للتنزيل.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
