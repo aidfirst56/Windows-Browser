@@ -7,47 +7,211 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body data-theme="light">
+    <!-- Tab Bar + Window Controls -->
     <header class="titlebar">
-      <div class="brand-title">Desktop Browser</div>
+      <div class="tab-area">
+        <div class="incognito-badge hidden" id="incognito-badge">Incognito</div>
+        <div class="tab-strip" id="tab-strip"></div>
+        <button class="icon-btn tab-add" id="btn-new-tab" title="New Tab (Ctrl+T)">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
       <div class="window-controls">
-        <button id="btn-lang" title="Switch language">ع</button>
-        <button id="btn-theme" title="Toggle dark mode">◐</button>
-        <button id="btn-min" title="Minimize">—</button>
-        <button id="btn-max" title="Maximize">□</button>
-        <button id="btn-close" class="danger" title="Close">×</button>
+        <button id="btn-min" title="Minimize">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="btn-max" title="Maximize">
+          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        </button>
+        <button id="btn-close" class="danger" title="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
       </div>
     </header>
 
+    <!-- Navigation Toolbar -->
     <div class="toolbar">
-      <button id="btn-back" title="Back">←</button>
-      <button id="btn-forward" title="Forward">→</button>
-      <button id="btn-reload" title="Reload">↻</button>
-      <button id="btn-ext" title="Extensions">🧩</button>
-      <input id="omnibox" type="text" placeholder="Search the web or enter URL..." />
-      <button id="btn-go">Go</button>
-    </div>
+      <div class="nav-group">
+        <button class="icon-btn" id="btn-back" title="Back (Alt+Left)">
+          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-forward" title="Forward (Alt+Right)">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-reload" title="Reload (Ctrl+R)">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-home" title="Home">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </button>
+      </div>
 
-    <main class="viewport">
-      <webview id="webview" src="https://www.google.com" allowpopups></webview>
-    </main>
+      <div class="omnibox-wrap">
+        <button class="omni-icon" id="btn-shield" title="Privacy Shield">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5C8.5 20.5 5 17 5 12V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        </button>
+        <input id="omnibox" type="text" placeholder="Search the web or enter URL..." />
+        <button class="omni-icon" id="btn-star" title="Bookmark this page (Ctrl+D)">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z"/></svg>
+        </button>
+      </div>
 
-    <div class="ext-modal hidden" id="ext-modal">
-      <div class="ext-card">
-        <div class="ext-header">
-          <strong id="ext-title">Extensions Manager</strong>
-          <button id="btn-ext-close" title="Close">×</button>
-        </div>
-        <div class="ext-install-row">
-          <input id="ext-url" type="text" placeholder="Paste Chrome Web Store URL or Extension ID..." />
-          <button id="btn-ext-install" class="primary">Install</button>
-        </div>
-        <div class="ext-status" id="ext-status"></div>
-        <div class="ext-actions">
-          <button id="btn-ext-folder">Load Unpacked Folder</button>
-        </div>
-        <ul class="ext-list" id="ext-list"></ul>
+      <div class="action-group">
+        <button class="icon-btn" id="btn-tb-downloads" title="Downloads (Ctrl+J)">
+          <svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-tb-ext" title="Extensions (Ctrl+Shift+E)">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-menu" title="Customize and control browser">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </button>
       </div>
     </div>
+
+    <!-- Bookmarks Bar -->
+    <div class="bookmarks-bar" id="bookmarks-bar"></div>
+
+    <!-- Find in Page Bar -->
+    <div class="find-bar hidden" id="find-bar">
+      <input id="find-input" type="text" placeholder="Find in page..." />
+      <span class="find-count" id="find-count"></span>
+      <button class="icon-btn small" id="find-prev" title="Previous">
+        <svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+      </button>
+      <button class="icon-btn small" id="find-next" title="Next">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="icon-btn small" id="find-close" title="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <!-- Browser Viewport (holds webviews per tab) -->
+    <main class="viewport" id="viewport"></main>
+
+    <!-- Blended Chrome + Maxthon + Firefox Main Menu -->
+    <div class="menu-popover hidden" id="main-menu" role="menu">
+      <button class="shield-banner" id="menu-shield-toggle">
+        <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5C8.5 20.5 5 17 5 12V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span id="menu-shield-text">Privacy Shield is on</span>
+      </button>
+
+      <div class="menu-tiles">
+        <button class="menu-tile" data-action="new-tab">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/></svg>
+          <span data-i18n="newTab">New tab</span>
+        </button>
+        <button class="menu-tile" data-action="new-window">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
+          <span data-i18n="newWindow">New window</span>
+        </button>
+        <button class="menu-tile" data-action="incognito">
+          <svg viewBox="0 0 24 24"><path d="M3 12h18M7 12l2-6h6l2 6"/><circle cx="8.5" cy="16.5" r="2.5"/><circle cx="15.5" cy="16.5" r="2.5"/><path d="M11 16.5h2"/></svg>
+          <span data-i18n="incognito">Incognito</span>
+        </button>
+      </div>
+
+      <div class="menu-card">
+        <button class="menu-row" data-action="history">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="label" data-i18n="history">History</span>
+          <kbd>Ctrl+H</kbd>
+        </button>
+        <button class="menu-row" data-action="downloads">
+          <svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+          <span class="label" data-i18n="downloads">Downloads</span>
+          <kbd>Ctrl+J</kbd>
+        </button>
+        <button class="menu-row" data-action="bookmarks">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z"/></svg>
+          <span class="label" data-i18n="bookmarks">Bookmarks</span>
+          <kbd>Ctrl+B</kbd>
+        </button>
+        <button class="menu-row" data-action="extensions">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>
+          <span class="label" data-i18n="extensions">Extensions</span>
+          <kbd>Ctrl+Shift+E</kbd>
+        </button>
+        <button class="menu-row danger-row" data-action="clear-data">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          <span class="label" data-i18n="deleteData">Delete browsing data</span>
+          <kbd>Ctrl+Shift+Del</kbd>
+        </button>
+      </div>
+
+      <div class="menu-card segmented-section">
+        <div class="seg-row">
+          <span class="seg-label" data-i18n="zoom">Zoom</span>
+          <div class="seg-control">
+            <button id="zoom-out" title="Zoom out">−</button>
+            <button id="zoom-reset" class="mono">100%</button>
+            <button id="zoom-in" title="Zoom in">+</button>
+          </div>
+          <button class="seg-icon" id="btn-fullscreen" title="Fullscreen (F11)">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+        </div>
+        <div class="seg-row">
+          <span class="seg-label" data-i18n="saveAs">Save as</span>
+          <div class="seg-control three">
+            <button data-action="save-screenshot" data-i18n="image">Image</button>
+            <button data-action="save-pdf">PDF</button>
+            <button data-action="save-html" data-i18n="file">HTML</button>
+          </div>
+        </div>
+        <div class="seg-row">
+          <span class="seg-label" data-i18n="tools">Tools</span>
+          <div class="seg-control three">
+            <button data-action="find" data-i18n="find">Find...</button>
+            <button data-action="print" data-i18n="print">Print...</button>
+            <button data-action="devtools">DevTools</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-card">
+        <button class="menu-row" data-action="translate">
+          <svg viewBox="0 0 24 24"><path d="M4 5h10M9 3v2M6 5c0 4 2 7 6 9M12 5c-1 4-3 7-6 9M14 20l4-9 4 9M15.5 17h5"/></svg>
+          <span class="label" data-i18n="translate">Translate page</span>
+        </button>
+        <button class="menu-row" data-action="custom-ui">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+          <span class="label" data-i18n="customUi">Custom UI</span>
+          <span class="chevron" id="menu-lang-pill">EN</span>
+        </button>
+      </div>
+
+      <div class="menu-footer">
+        <button data-action="exit">
+          <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+          <span data-i18n="exit">Exit</span>
+        </button>
+        <button data-action="settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          <span data-i18n="settings">Settings</span>
+        </button>
+        <button data-action="help">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8M12 17h.01"/></svg>
+          <span data-i18n="help">Help</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reusable Modal Overlay -->
+    <div class="modal hidden" id="panel-modal">
+      <div class="modal-card" id="panel-card">
+        <div class="modal-header">
+          <strong id="panel-title">Panel</strong>
+          <button class="icon-btn small" id="panel-close" title="Close">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" id="panel-body"></div>
+      </div>
+    </div>
+
+    <div class="toast hidden" id="toast"></div>
 
     <script src="./app.js"></script>
   </body>

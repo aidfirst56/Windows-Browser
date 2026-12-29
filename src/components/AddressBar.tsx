@@ -8,6 +8,7 @@ import {
   Download,
   Home,
   Lock,
+  MoreVertical,
   Puzzle,
   RotateCw,
   Search,
@@ -31,6 +32,7 @@ interface AddressBarProps {
   bookmarks: BookmarkItem[];
   history: HistoryItem[];
   quickOptionsOpen: boolean;
+  mainMenuOpen: boolean;
   addressInputRef: React.RefObject<HTMLInputElement | null>;
   onBack: () => void;
   onForward: () => void;
@@ -40,6 +42,7 @@ interface AddressBarProps {
   onToggleBookmark: () => void;
   onToggleAdBlocker: () => void;
   onToggleQuickOptions: () => void;
+  onToggleMainMenu: () => void;
   onOpenInternal: (url: string) => void;
   onDownloadZip: () => void;
 }
@@ -54,6 +57,7 @@ export function AddressBar({
   bookmarks,
   history,
   quickOptionsOpen,
+  mainMenuOpen,
   addressInputRef,
   onBack,
   onForward,
@@ -63,6 +67,7 @@ export function AddressBar({
   onToggleBookmark,
   onToggleAdBlocker,
   onToggleQuickOptions,
+  onToggleMainMenu,
   onOpenInternal,
   onDownloadZip,
 }: AddressBarProps) {
@@ -498,6 +503,19 @@ export function AddressBar({
           }`}
         >
           <Settings className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleMainMenu}
+          title={settings.language === 'en' ? 'Menu' : 'القائمة'}
+          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+            mainMenuOpen
+              ? 'bg-[var(--accent)] text-white'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/8'
+          }`}
+        >
+          <MoreVertical className="w-4 h-4" />
         </button>
       </div>
     </div>

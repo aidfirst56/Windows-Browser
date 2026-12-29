@@ -1,36 +1,49 @@
-const { app, BrowserWindow, dialog, ipcMain, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, session, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const JSZip = require('jszip');
 
+const APP_VERSION = '1.1.0';
+const APP_BUILD = 2;
+
 const bundledConfigPath = path.join(__dirname, 'config', 'browser-config.json');
 const bundledExtensionsDir = path.join(__dirname, 'extensions');
 const userConfigPath = () => path.join(app.getPath('userData'), 'browser-config.json');
+const userHistoryPath = () => path.join(app.getPath('userData'), 'history.json');
+const userBookmarksPath = () => path.join(app.getPath('userData'), 'bookmarks.json');
+const userDownloadsPath = () => path.join(app.getPath('userData'), 'downloads.json');
 const userExtensionsDir = () => path.join(app.getPath('userData'), 'extensions');
+
+function readJsonFile(filePath, fallback) {
+  try {
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    }
+  } catch (err) {
+    console.warn('Could not read JSON:', filePath, err.message);
+  }
+  return fallback;
+}
+
+function writeJsonFile(filePath, data) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+}
 
 function loadConfig() {
   const defaults = JSON.parse(fs.readFileSync(bundledConfigPath, 'utf8'));
-  try {
-    const savedPath = userConfigPath();
-    if (fs.existsSync(savedPath)) {
-      const saved = JSON.parse(fs.readFileSync(savedPath, 'utf8'));
-      return {
-        ...defaults,
-        ...saved,
-        privacy: { ...defaults.privacy, ...(saved.privacy || {}) },
-        performance: { ...defaults.performance, ...(saved.performance || {}) },
-      };
-    }
-  } catch (err) {
-    console.warn('Could not read saved config, using defaults:', err.message);
-  }
-  return defaults;
+  const saved = readJsonFile(userConfigPath(), null);
+  if (!saved) return defaults;
+  return {
+    ...defaults,
+    ...saved,
+    privacy: { ...defaults.privacy, ...(saved.privacy || {}) },
+    performance: { ...defaults.performance, ...(saved.performance || {}) },
+  };
 }
 
 function saveConfig(nextConfig) {
-  const target = userConfigPath();
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, JSON.stringify(nextConfig, null, 2), 'utf8');
+  writeJsonFile(userConfigPath(), nextConfig);
 }
 
 // Chromium performance flags
@@ -49,6 +62,8 @@ const BLOCKED_DOMAINS = [
   'adservice.google.com',
   'connect.facebook.net',
 ];
+
+let blockedCount = 0;
 
 function extractExtensionId(input) {
   const value = String(input || '').trim();
@@ -151,33 +166,11 @@ async function loadExtensionsFromDir(dir) {
   }
 }
 
-async function createMainWindow() {
-  if (fs.existsSync(bundledExtensionsDir)) {
-    await loadExtensionsFromDir(bundledExtensionsDir);
-  }
-  await loadExtensionsFromDir(userExtensionsDir());
+let networkHooksReady = false;
+function setupSessionHooks() {
+  if (networkHooksReady) return;
+  networkHooksReady = true;
 
-  const config = loadConfig();
-  const win = new BrowserWindow({
-    width: 1400,
-    height: 880,
-    minWidth: 960,
-    minHeight: 620,
-    title: config.browserName || 'Desktop Browser',
-    frame: false,
-    titleBarStyle: 'hidden',
-    backgroundMaterial: process.platform === 'win32' ? 'mica' : undefined,
-    backgroundColor: config.theme === 'dark' ? '#111318' : '#F3F5F8',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      webviewTag: true,
-      sandbox: true,
-    },
-  });
-
-  // Built-in ad & tracker blocking
   session.defaultSession.webRequest.onBeforeRequest(
     { urls: ['*://*/*'] },
     (details, callback) => {
@@ -187,11 +180,11 @@ async function createMainWindow() {
         return;
       }
       const blocked = BLOCKED_DOMAINS.some((domain) => details.url.includes(domain));
+      if (blocked) blockedCount += 1;
       callback({ cancel: blocked });
     }
   );
 
-  // Privacy Do Not Track header
   session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
     const current = loadConfig();
     if (current.privacy.doNotTrack) {
@@ -200,19 +193,215 @@ async function createMainWindow() {
     callback({ requestHeaders: details.requestHeaders });
   });
 
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  session.defaultSession.on('will-download', (_, item) => {
+    const record = {
+      id: 'dl-' + Date.now(),
+      fileName: item.getFilename(),
+      url: item.getURL(),
+      totalBytes: item.getTotalBytes(),
+      savePath: '',
+      status: 'downloading',
+      createdAt: Date.now(),
+    };
+    const saveItem = () => {
+      const list = readJsonFile(userDownloadsPath(), []);
+      const filtered = list.filter((d) => d.id !== record.id);
+      writeJsonFile(userDownloadsPath(), [record, ...filtered].slice(0, 100));
+      BrowserWindow.getAllWindows().forEach((w) => {
+        w.webContents.send('downloads:updated');
+      });
+    };
+    item.on('updated', () => {
+      record.savePath = item.getSavePath();
+      saveItem();
+    });
+    item.once('done', (_, state) => {
+      record.savePath = item.getSavePath();
+      record.status = state;
+      saveItem();
+    });
+    saveItem();
+  });
+}
 
-  ipcMain.handle('window:minimize', () => win.minimize());
-  ipcMain.handle('window:maximize', () => {
+const windowMeta = new Map();
+
+function createBrowserWindow({ incognito = false } = {}) {
+  const config = loadConfig();
+  const win = new BrowserWindow({
+    width: 1400,
+    height: 880,
+    minWidth: 920,
+    minHeight: 600,
+    title: incognito ? 'Desktop Browser (Incognito)' : (config.browserName || 'Desktop Browser'),
+    frame: false,
+    titleBarStyle: 'hidden',
+    backgroundMaterial: process.platform === 'win32' ? 'mica' : undefined,
+    backgroundColor: config.theme === 'dark' || incognito ? '#111318' : '#F3F5F8',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      webviewTag: true,
+      sandbox: true,
+    },
+  });
+
+  windowMeta.set(win.webContents.id, {
+    incognito,
+    partition: incognito ? 'incognito-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) : 'persist:default',
+  });
+
+  win.on('closed', () => {
+    windowMeta.delete(win.webContents.id);
+  });
+
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  return win;
+}
+
+function registerIpc() {
+  const getSenderWin = (event) => BrowserWindow.fromWebContents(event.sender);
+
+  ipcMain.handle('app:info', (event) => {
+    const meta = windowMeta.get(event.sender.id) || { incognito: false, partition: 'persist:default' };
+    return {
+      version: APP_VERSION,
+      build: APP_BUILD,
+      platform: process.platform,
+      chromium: process.versions.chrome,
+      electron: process.versions.electron,
+      incognito: meta.incognito,
+      partition: meta.partition,
+      blockedCount,
+    };
+  });
+  ipcMain.handle('app:quit', () => app.quit());
+
+  ipcMain.handle('window:new', () => {
+    createBrowserWindow({ incognito: false });
+    return true;
+  });
+  ipcMain.handle('window:incognito', () => {
+    createBrowserWindow({ incognito: true });
+    return true;
+  });
+  ipcMain.handle('window:minimize', (e) => getSenderWin(e)?.minimize());
+  ipcMain.handle('window:maximize', (e) => {
+    const win = getSenderWin(e);
+    if (!win) return;
     if (win.isMaximized()) win.unmaximize();
     else win.maximize();
   });
-  ipcMain.handle('window:close', () => win.close());
+  ipcMain.handle('window:fullscreen', (e) => {
+    const win = getSenderWin(e);
+    if (!win) return false;
+    const next = !win.isFullScreen();
+    win.setFullScreen(next);
+    return next;
+  });
+  ipcMain.handle('window:close', (e) => getSenderWin(e)?.close());
+
   ipcMain.handle('config:get', () => loadConfig());
   ipcMain.handle('config:save', (_, nextConfig) => {
     saveConfig(nextConfig);
     return true;
   });
+
+  ipcMain.handle('stats:blocked', () => blockedCount);
+
+  ipcMain.handle('history:get', () => readJsonFile(userHistoryPath(), []));
+  ipcMain.handle('history:add', (e, entry) => {
+    const meta = windowMeta.get(e.sender.id);
+    if (meta && meta.incognito) return true;
+    if (!entry || !entry.url) return false;
+    const list = readJsonFile(userHistoryPath(), []);
+    const filtered = list.filter((item) => item.url !== entry.url);
+    const next = [
+      { id: 'h-' + Date.now(), title: entry.title || entry.url, url: entry.url, visitedAt: Date.now() },
+      ...filtered,
+    ].slice(0, 200);
+    writeJsonFile(userHistoryPath(), next);
+    return true;
+  });
+  ipcMain.handle('history:remove', (_, id) => {
+    const list = readJsonFile(userHistoryPath(), []).filter((i) => i.id !== id);
+    writeJsonFile(userHistoryPath(), list);
+    return list;
+  });
+  ipcMain.handle('history:clear', () => {
+    writeJsonFile(userHistoryPath(), []);
+    return true;
+  });
+
+  ipcMain.handle('bookmarks:get', () => readJsonFile(userBookmarksPath(), []));
+  ipcMain.handle('bookmarks:save', (_, list) => {
+    writeJsonFile(userBookmarksPath(), Array.isArray(list) ? list : []);
+    return true;
+  });
+
+  ipcMain.handle('downloads:get', () => readJsonFile(userDownloadsPath(), []));
+  ipcMain.handle('downloads:show', (_, savePath) => {
+    if (savePath && fs.existsSync(savePath)) {
+      shell.showItemInFolder(savePath);
+      return true;
+    }
+    return false;
+  });
+  ipcMain.handle('downloads:clear', () => {
+    writeJsonFile(userDownloadsPath(), []);
+    return true;
+  });
+
+  ipcMain.handle('data:clear', async () => {
+    writeJsonFile(userHistoryPath(), []);
+    writeJsonFile(userDownloadsPath(), []);
+    await session.defaultSession.clearCache();
+    await session.defaultSession.clearStorageData({ storages: ['cookies', 'localstorage'] });
+    return true;
+  });
+
+  ipcMain.handle('save:screenshot', async (e) => {
+    const win = getSenderWin(e);
+    if (!win) return { ok: false };
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: 'Save Screenshot',
+      defaultPath: 'screenshot-' + Date.now() + '.png',
+      filters: [{ name: 'PNG Image', extensions: ['png'] }],
+    });
+    if (canceled || !filePath) return { ok: false };
+    const image = await win.webContents.capturePage();
+    fs.writeFileSync(filePath, image.toPNG());
+    return { ok: true, filePath };
+  });
+
+  ipcMain.handle('save:pdf', async (e) => {
+    const win = getSenderWin(e);
+    if (!win) return { ok: false };
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: 'Save Page as PDF',
+      defaultPath: 'page-' + Date.now() + '.pdf',
+      filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
+    });
+    if (canceled || !filePath) return { ok: false };
+    const pdfBuffer = await win.webContents.printToPDF({ printBackground: true });
+    fs.writeFileSync(filePath, pdfBuffer);
+    return { ok: true, filePath };
+  });
+
+  ipcMain.handle('save:html', async (e) => {
+    const win = getSenderWin(e);
+    if (!win) return { ok: false };
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: 'Save Page As HTML',
+      defaultPath: 'page-' + Date.now() + '.html',
+      filters: [{ name: 'Web Page', extensions: ['html'] }],
+    });
+    if (canceled || !filePath) return { ok: false };
+    await win.webContents.savePage(filePath, 'HTMLOnly');
+    return { ok: true, filePath };
+  });
+
   ipcMain.handle('extensions:list', () => {
     return session.defaultSession.getAllExtensions().map((ext) => ({
       id: ext.id,
@@ -227,7 +416,8 @@ async function createMainWindow() {
       return { ok: false, error: err.message || 'Extension install failed.' };
     }
   });
-  ipcMain.handle('extensions:load', async () => {
+  ipcMain.handle('extensions:load', async (e) => {
+    const win = getSenderWin(e);
     const res = await dialog.showOpenDialog(win, {
       title: 'Select Unpacked Chromium Extension Folder',
       properties: ['openDirectory'],
@@ -244,7 +434,7 @@ async function createMainWindow() {
   });
   ipcMain.handle('extensions:remove', (_, id) => {
     try {
-      const target = session.defaultSession.getAllExtensions().find((e) => e.id === id);
+      const target = session.defaultSession.getAllExtensions().find((ext) => ext.id === id);
       session.defaultSession.removeExtension(id);
       if (target && target.path) {
         const root = path.resolve(userExtensionsDir());
@@ -260,7 +450,15 @@ async function createMainWindow() {
   });
 }
 
-app.whenReady().then(createMainWindow);
+app.whenReady().then(async () => {
+  if (fs.existsSync(bundledExtensionsDir)) {
+    await loadExtensionsFromDir(bundledExtensionsDir);
+  }
+  await loadExtensionsFromDir(userExtensionsDir());
+  setupSessionHooks();
+  registerIpc();
+  createBrowserWindow({ incognito: false });
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

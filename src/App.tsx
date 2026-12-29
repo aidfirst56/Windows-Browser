@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
 import { AddressBar } from './components/AddressBar';
 import { BookmarksBar } from './components/BookmarksBar';
+import { BrowserMenu } from './components/BrowserMenu';
 import { QuickOptionsDrawer } from './components/QuickOptionsDrawer';
 import { HorizontalTabBar, VerticalTabSidebar, WindowCaptionControls } from './components/TabBar';
 import { BuiltInWebPage } from './components/pages/BuiltInWebPage';
@@ -116,6 +117,7 @@ export default function App() {
   const [tabs, setTabs] = useState<BrowserTab[]>(() => createInitialTabs(settings.language));
   const [activeTabId, setActiveTabId] = useState('tab-home');
   const [quickOptionsOpen, setQuickOptionsOpen] = useState(false);
+  const [mainMenuOpen, setMainMenuOpen] = useState(false);
   const [isMaximized, setIsMaximized] = useState(true);
   const [isMinimized, setIsMinimized] = useState(false);
   const [blockedCount, setBlockedCount] = useState(14);
@@ -713,6 +715,7 @@ export default function App() {
               bookmarks={bookmarks}
               history={history}
               quickOptionsOpen={quickOptionsOpen}
+              mainMenuOpen={mainMenuOpen}
               addressInputRef={addressInputRef}
               onBack={goBack}
               onForward={goForward}
@@ -732,7 +735,14 @@ export default function App() {
                     : UI_TEXT[settings.language].toastShieldOff
                 );
               }}
-              onToggleQuickOptions={() => setQuickOptionsOpen((o) => !o)}
+              onToggleQuickOptions={() => {
+                setMainMenuOpen(false);
+                setQuickOptionsOpen((o) => !o);
+              }}
+              onToggleMainMenu={() => {
+                setQuickOptionsOpen(false);
+                setMainMenuOpen((o) => !o);
+              }}
               onOpenInternal={openInternal}
               onDownloadZip={handleDownloadZip}
             />
@@ -761,6 +771,40 @@ export default function App() {
           </div>
         </div>
       </div>
+
+      {/* Blended Chrome/Maxthon/Firefox Main Menu */}
+      {mainMenuOpen && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => setMainMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <BrowserMenu
+        open={mainMenuOpen}
+        settings={settings}
+        blockedCount={blockedCount}
+        onClose={() => setMainMenuOpen(false)}
+        onNewTab={() => openNewTab()}
+        onOpenInternal={openInternal}
+        onToggleAdBlocker={() => {
+          const next = !settings.adBlockerEnabled;
+          updateSetting('adBlockerEnabled', next);
+          showToast(
+            next
+              ? UI_TEXT[settings.language].toastShieldOn
+              : UI_TEXT[settings.language].toastShieldOff
+          );
+        }}
+        onChangeZoom={(next) => updateSetting('zoomPercent', next)}
+        onClearData={() => {
+          setHistory([]);
+          showToast(UI_TEXT[settings.language].toastHistoryCleared);
+        }}
+        onOpenQuickOptions={() => setQuickOptionsOpen(true)}
+        onDownloadZip={handleDownloadZip}
+        onNotify={showToast}
+      />
 
       {/* Quick Options Drawer */}
       <QuickOptionsDrawer
