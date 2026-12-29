@@ -9,8 +9,8 @@ import type {
   WallpaperId,
 } from '../types/browser';
 
-export const APP_VERSION = '2.0.0';
-export const APP_BUILD = 6;
+export const APP_VERSION = '2.1.0';
+export const APP_BUILD = 7;
 
 export const WALLPAPER_ASSETS: Record<
   WallpaperId,

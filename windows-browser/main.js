@@ -9,8 +9,8 @@ const {
   uninstallExtension: uninstallCwsExtension,
 } = require('electron-chrome-web-store');
 
-const APP_VERSION = '2.0.0';
-const APP_BUILD = 6;
+const APP_VERSION = '2.1.0';
+const APP_BUILD = 7;
 
 const CHROME_VERSION = process.versions.chrome || '148.0.0.0';
 const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '148';
@@ -54,8 +54,10 @@ function loadConfig() {
   return {
     ...defaults,
     ...saved,
+    vpn: { ...(defaults.vpn || {}), ...(saved.vpn || {}) },
     privacy: { ...defaults.privacy, ...(saved.privacy || {}) },
     performance: { ...defaults.performance, ...(saved.performance || {}) },
+    shortcuts: Array.isArray(saved.shortcuts) ? saved.shortcuts : defaults.shortcuts,
   };
 }
 
@@ -72,13 +74,11 @@ if (initialDefaults.performance.smoothScrolling) {
   app.commandLine.appendSwitch('enable-smooth-scrolling');
 }
 
-const BLOCKED_DOMAINS = [
-  'doubleclick.net',
-  'googlesyndication.com',
-  'google-analytics.com',
-  'adservice.google.com',
-  'connect.facebook.net',
-];
+const DOH_SERVERS = {
+  cloudflare: ['https://cloudflare-dns.com/dns-query'],
+  quad9: ['https://dns.quad9.net/dns-query'],
+  google: ['https://dns.google/dns-query'],
+};
 
 let blockedCount = 0;
 let chromeExtensions = null;
@@ -86,6 +86,39 @@ const windowMeta = new Map();
 const trackedTabs = new Map();
 const pendingExtTabs = new Map();
 const openExtWindows = new Map();
+
+async function applyNetworkPrivacy(cfg) {
+  const vpn = cfg?.vpn || {};
+  // Real Encrypted DNS-over-HTTPS (DoH) built directly into Chromium
+  try {
+    const provider = vpn.dnsProvider || 'cloudflare';
+    if (provider !== 'off' && DOH_SERVERS[provider]) {
+      app.configureHostResolver({
+        secureDnsMode: 'secure',
+        secureDnsServers: DOH_SERVERS[provider],
+      });
+    } else {
+      app.configureHostResolver({ secureDnsMode: 'off' });
+    }
+  } catch (err) {
+    console.warn('DoH config warning:', err.message);
+  }
+
+  // Real Proxy / VPN Tunnel routing via Electron session.setProxy
+  try {
+    if (vpn.mode === 'proxy' && vpn.proxyRules && vpn.proxyRules.trim()) {
+      await session.defaultSession.setProxy({
+        mode: 'fixed_servers',
+        proxyRules: vpn.proxyRules.trim(),
+        proxyBypassRules: '<local>',
+      });
+    } else {
+      await session.defaultSession.setProxy({ mode: 'direct' });
+    }
+  } catch (err) {
+    console.warn('Proxy config warning:', err.message);
+  }
+}
 
 function broadcast(channel, payload) {
   BrowserWindow.getAllWindows().forEach((w) => {
@@ -433,23 +466,8 @@ async function loadExtensionsFromDir(dir) {
 }
 
 function applyChromeHeaders(targetSession) {
+  // Clean Chrome User-Agent without hijacking webRequest (preserves chrome.webRequest for extensions)
   targetSession.setUserAgent(CHROME_UA);
-  targetSession.webRequest.onBeforeSendHeaders({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
-    const current = loadConfig();
-    details.requestHeaders['User-Agent'] = CHROME_UA;
-    details.requestHeaders['sec-ch-ua'] =
-      '"Chromium";v="' +
-      CHROME_MAJOR +
-      '", "Google Chrome";v="' +
-      CHROME_MAJOR +
-      '", "Not_A Brand";v="99"';
-    details.requestHeaders['sec-ch-ua-mobile'] = '?0';
-    details.requestHeaders['sec-ch-ua-platform'] = '"Windows"';
-    if (current.privacy.doNotTrack) {
-      details.requestHeaders['DNT'] = '1';
-    }
-    callback({ requestHeaders: details.requestHeaders });
-  });
 }
 
 let networkHooksReady = false;
@@ -457,21 +475,23 @@ function setupSessionHooks() {
   if (networkHooksReady) return;
   networkHooksReady = true;
 
-  session.defaultSession.webRequest.onBeforeRequest(
-    { urls: ['*://*/*'] },
-    (details, callback) => {
-      const current = loadConfig();
-      if (!current.privacy.adBlockerEnabled) {
-        callback({ cancel: false });
-        return;
-      }
-      const blocked = BLOCKED_DOMAINS.some((domain) => details.url.includes(domain));
-      if (blocked) blockedCount += 1;
-      callback({ cancel: blocked });
-    }
-  );
-
+  // NOTE: Intentionally NOT attaching session.webRequest.onBeforeRequest /
+  // onBeforeSendHeaders so Chrome Web Store extensions (uBlock Origin Lite,
+  // AdBlock, Privacy Badger, etc.) receive full native chrome.webRequest access.
   applyChromeHeaders(session.defaultSession);
+
+  // Support optional SOCKS5/HTTP proxy authentication when VPN proxy is configured
+  app.on('login', (event, _, __, authInfo, callback) => {
+    if (authInfo && authInfo.isProxy) {
+      const cfg = loadConfig();
+      const user = cfg?.vpn?.proxyUser || '';
+      const pass = cfg?.vpn?.proxyPass || '';
+      if (user) {
+        event.preventDefault();
+        callback(user, pass);
+      }
+    }
+  });
 
   session.defaultSession.on('will-download', (_, item) => {
     const record = {
@@ -727,9 +747,49 @@ function registerIpc() {
   });
 
   ipcMain.handle('config:get', () => loadConfig());
-  ipcMain.handle('config:save', (_, nextConfig) => {
+  ipcMain.handle('config:save', async (_, nextConfig) => {
     saveConfig(nextConfig);
+    await applyNetworkPrivacy(nextConfig);
     return true;
+  });
+  ipcMain.handle('config:reset', async () => {
+    const defaults = JSON.parse(fs.readFileSync(bundledConfigPath, 'utf8'));
+    saveConfig(defaults);
+    await applyNetworkPrivacy(defaults);
+    return defaults;
+  });
+
+  ipcMain.handle('vpn:checkIp', async () => {
+    try {
+      const res = await session.defaultSession.fetch('https://ipwho.is/', {
+        headers: { 'User-Agent': CHROME_UA },
+      });
+      if (!res.ok) return { ok: false, error: 'HTTP ' + res.status };
+      const data = await res.json();
+      if (!data.success) return { ok: false, error: data.message || 'Lookup failed' };
+      return {
+        ok: true,
+        ip: data.ip,
+        country: data.country,
+        city: data.city,
+        isp: data.connection?.isp || data.connection?.org || '',
+      };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Connection failed' };
+    }
+  });
+
+  ipcMain.handle('tabs:capture', async (_, wcId) => {
+    try {
+      const info = trackedTabs.get(wcId);
+      const wc = info ? info.wc : webContents.fromId(wcId);
+      if (!wc || wc.isDestroyed()) return null;
+      const image = await wc.capturePage();
+      if (image.isEmpty()) return null;
+      return image.resize({ width: 280 }).toDataURL();
+    } catch {
+      return null;
+    }
   });
 
   ipcMain.handle('stats:blocked', () => blockedCount);
@@ -886,6 +946,23 @@ function registerIpc() {
     return { ok: false, error: 'This extension has no settings page.' };
   });
 
+  ipcMain.handle('extensions:inspect', (e, id) => {
+    const ext = getExtApi(session.defaultSession).getAllExtensions().find((item) => item.id === id);
+    if (!ext) return { ok: false, error: 'Extension not found.' };
+    const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
+    const page = optionsPath || popupPath;
+    if (!page) return { ok: false, error: 'This extension has no UI page.' };
+    const targetUrl = 'chrome-extension://' + ext.id + '/' + page;
+    const extWin = openExtensionPageWindow(targetUrl, {
+      title: ext.name + ' — DevTools',
+      parentWin: getSenderWin(e),
+      isPopup: false,
+      key: 'options:' + ext.id,
+    });
+    extWin.webContents.openDevTools({ mode: 'bottom' });
+    return { ok: true };
+  });
+
   ipcMain.handle('extensions:installStore', async (_, urlOrId) => {
     try {
       return await installFromChromeWebStore(urlOrId);
@@ -952,6 +1029,7 @@ function registerIpc() {
 
 app.whenReady().then(async () => {
   setupSessionHooks();
+  await applyNetworkPrivacy(loadConfig());
   await setupChromeExtensionSystem();
   if (fs.existsSync(bundledExtensionsDir)) {
     await loadExtensionsFromDir(bundledExtensionsDir);

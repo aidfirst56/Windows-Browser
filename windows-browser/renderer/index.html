@@ -7,9 +7,15 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body data-theme="light">
-    <!-- Tab Bar + Window Controls -->
+    <!-- Tab Bar + Window Controls (default arrow cursor like Windows 11 / Chrome) -->
     <header class="titlebar">
       <div class="tab-area">
+        <div class="brand-chip">
+          <span class="brand-dot">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M3 12h18"/></svg>
+          </span>
+          <span id="brand-chip-text">Desktop Browser</span>
+        </div>
         <div class="incognito-badge hidden" id="incognito-badge">Incognito</div>
         <div class="tab-strip" id="tab-strip"></div>
         <button class="icon-btn tab-add" id="btn-new-tab" title="New Tab (Ctrl+T)">
@@ -47,10 +53,11 @@
       </div>
 
       <div class="omnibox-wrap">
-        <button class="omni-icon" id="btn-shield" title="Privacy Shield">
+        <button class="omni-icon" id="btn-vpn-omni" title="VPN & Encrypted DNS">
           <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5C8.5 20.5 5 17 5 12V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
         </button>
-        <input id="omnibox" type="text" placeholder="Search the web or enter URL..." />
+        <input id="omnibox" type="text" placeholder="Search the web or enter website address..." />
+        <span class="vpn-pill hidden" id="vpn-omni-pill">VPN</span>
         <button class="omni-icon" id="btn-star" title="Bookmark this page (Ctrl+D)">
           <svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z"/></svg>
         </button>
@@ -58,11 +65,20 @@
 
       <div class="action-group">
         <div class="ext-toolbar" id="ext-toolbar"></div>
-        <button class="icon-btn" id="btn-tb-downloads" title="Downloads (Ctrl+J)">
-          <svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+        <button class="icon-btn" id="btn-tb-vpn" title="VPN & Encrypted DNS">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
         </button>
         <button class="icon-btn" id="btn-tb-ext" title="Extensions (Ctrl+Shift+E)">
           <svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-tb-downloads" title="Downloads (Ctrl+J)">
+          <svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-tb-quick" title="Quick Options">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-tb-settings" title="Settings (Ctrl+,)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
         </button>
         <button class="icon-btn" id="btn-menu" title="Customize and control browser">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></svg>
@@ -71,7 +87,10 @@
     </div>
 
     <!-- Bookmarks Bar -->
-    <div class="bookmarks-bar" id="bookmarks-bar"></div>
+    <div class="bookmarks-bar" id="bookmarks-bar">
+      <div class="bookmarks-list" id="bookmarks-list"></div>
+      <button class="bm-manage-btn" id="btn-manage-bm" data-i18n="manageBookmarks">Manage Bookmarks</button>
+    </div>
 
     <!-- Chrome Web Store One-Click Install Bar -->
     <div class="store-bar hidden" id="store-bar">
@@ -81,7 +100,7 @@
         </span>
         <div class="store-bar-text">
           <div class="store-bar-title" id="store-bar-title">Chrome Web Store Extension</div>
-          <div class="store-bar-sub" id="store-bar-sub">One-click install directly into Desktop Browser</div>
+          <div class="store-bar-sub" id="store-bar-sub">Install directly with Add to Chrome or this bar</div>
         </div>
       </div>
       <div class="store-bar-actions">
@@ -106,14 +125,32 @@
       </button>
     </div>
 
-    <!-- Browser Viewport (holds webviews per tab) -->
-    <main class="viewport" id="viewport"></main>
+    <!-- Browser Viewport (holds webviews + internal full-page views) -->
+    <main class="viewport" id="viewport">
+      <section class="internal-view hidden" id="internal-view"></section>
+    </main>
+
+    <!-- Tab Hover Preview Card -->
+    <div class="tab-preview hidden" id="tab-preview">
+      <div class="tab-preview-shot" id="tab-preview-shot"></div>
+      <div class="tab-preview-meta">
+        <div class="tab-preview-title" id="tab-preview-title"></div>
+        <div class="tab-preview-url" id="tab-preview-url"></div>
+      </div>
+    </div>
+
+    <!-- VPN & Encrypted DNS Popover -->
+    <div class="vpn-popover hidden" id="vpn-popover"></div>
+
+    <!-- Right-side Slide-Over Quick Options Drawer (matches video preview) -->
+    <div class="drawer-backdrop hidden" id="quick-backdrop"></div>
+    <aside class="quick-drawer hidden" id="quick-drawer"></aside>
 
     <!-- Blended Chrome + Maxthon + Firefox Main Menu -->
     <div class="menu-popover hidden" id="main-menu" role="menu">
       <button class="shield-banner" id="menu-shield-toggle">
         <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5C8.5 20.5 5 17 5 12V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
-        <span id="menu-shield-text">Privacy Shield is on</span>
+        <span id="menu-shield-text">Encrypted DNS is on</span>
       </button>
 
       <div class="menu-tiles">
@@ -151,6 +188,11 @@
           <svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>
           <span class="label" data-i18n="extensions">Extensions</span>
           <kbd>Ctrl+Shift+E</kbd>
+        </button>
+        <button class="menu-row" data-action="vpn">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span class="label" data-i18n="vpnTitle">VPN & DNS</span>
+          <span class="chevron" id="menu-vpn-pill">DNS</span>
         </button>
         <button class="menu-row danger-row" data-action="clear-data">
           <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
@@ -196,7 +238,7 @@
         </button>
         <button class="menu-row" data-action="custom-ui">
           <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
-          <span class="label" data-i18n="customUi">Custom UI</span>
+          <span class="label" data-i18n="customUi">Quick Options</span>
           <span class="chevron" id="menu-lang-pill">EN</span>
         </button>
       </div>
@@ -212,42 +254,8 @@
         </button>
         <button data-action="help">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8M12 17h.01"/></svg>
-          <span data-i18n="help">Help</span>
+          <span id="menu-ver-pill">v2.1.0</span>
         </button>
-      </div>
-    </div>
-
-    <!-- Modern Unified Sidebar Hub Modal -->
-    <div class="modal hidden" id="panel-modal">
-      <div class="hub-card" id="panel-card">
-        <aside class="hub-sidebar">
-          <div class="hub-brand">
-            <span class="hub-logo">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M3 12h18"/></svg>
-            </span>
-            <div>
-              <div class="hub-brand-name" id="hub-brand-name">Desktop Browser</div>
-              <div class="hub-brand-ver" id="hub-brand-ver">v2.0.0 · Build 6</div>
-            </div>
-          </div>
-          <div class="hub-search-wrap">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="hub-search" type="text" placeholder="Search settings..." />
-          </div>
-          <nav class="hub-nav" id="hub-nav"></nav>
-        </aside>
-        <section class="hub-main">
-          <div class="hub-header">
-            <div>
-              <h2 id="panel-title">Settings</h2>
-              <p id="panel-subtitle"></p>
-            </div>
-            <button class="icon-btn" id="panel-close" title="Close (Esc)">
-              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-          </div>
-          <div class="hub-body" id="panel-body"></div>
-        </section>
       </div>
     </div>
 

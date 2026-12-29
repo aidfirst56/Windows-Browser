@@ -5,13 +5,30 @@
   "accentColor": "#2563EB",
   "tabLayout": "horizontal",
   "showBookmarksBar": true,
+  "compactMode": false,
   "micaBlur": 70,
   "zoomPercent": 100,
+  "wallpaper": "alpine",
   "searchEngine": "google",
   "searchQueryUrl": "https://www.google.com/search?q=",
-  "homeUrl": "https://www.google.com",
+  "homeUrl": "browser://newtab",
+  "startupBehavior": "newtab",
+  "shortcuts": [
+    { "id": "sc-settings", "title": "Settings", "url": "browser://settings" },
+    { "id": "sc-extensions", "title": "Extensions", "url": "browser://extensions" },
+    { "id": "sc-downloads", "title": "Downloads", "url": "browser://downloads" },
+    { "id": "sc-history", "title": "History", "url": "browser://history" },
+    { "id": "sc-google", "title": "Google", "url": "https://www.google.com" }
+  ],
+  "vpn": {
+    "mode": "off",
+    "proxyRules": "",
+    "proxyUser": "",
+    "proxyPass": "",
+    "dnsProvider": "cloudflare"
+  },
   "privacy": {
-    "adBlockerEnabled": true,
+    "adBlockerEnabled": false,
     "privacyLevel": "standard",
     "blockThirdPartyCookies": true,
     "httpsOnly": true,
@@ -20,6 +37,7 @@
   "performance": {
     "memorySaver": true,
     "hardwareAcceleration": true,
-    "smoothScrolling": true
+    "smoothScrolling": true,
+    "preloadPages": false
   }
 }

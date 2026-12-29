@@ -1,70 +1,54 @@
-const tabStrip = document.getElementById('tab-strip');
-const viewport = document.getElementById('viewport');
-const omnibox = document.getElementById('omnibox');
-const bookmarksBar = document.getElementById('bookmarks-bar');
-const mainMenu = document.getElementById('main-menu');
-const findBar = document.getElementById('find-bar');
-const findInput = document.getElementById('find-input');
-const findCount = document.getElementById('find-count');
-const panelModal = document.getElementById('panel-modal');
-const panelTitle = document.getElementById('panel-title');
-const panelSubtitle = document.getElementById('panel-subtitle');
-const panelBody = document.getElementById('panel-body');
-const hubNav = document.getElementById('hub-nav');
-const hubSearch = document.getElementById('hub-search');
-const toastEl = document.getElementById('toast');
-const storeBar = document.getElementById('store-bar');
-const storeBarTitle = document.getElementById('store-bar-title');
-const storeBarSub = document.getElementById('store-bar-sub');
-const storeBarStatus = document.getElementById('store-bar-status');
-const storeBarManage = document.getElementById('store-bar-manage');
-const storeBarInstall = document.getElementById('store-bar-install');
-const btnTbExt = document.getElementById('btn-tb-ext');
-const extToolbar = document.getElementById('ext-toolbar');
-
-const CHROME_STORE_URL = 'https://chromewebstore.google.com/category/extensions';
+const api = window.desktopBrowser;
 
 const SEARCH_ENGINES = {
-  google: { label: 'Google', domain: 'google.com', url: 'https://www.google.com/search?q=' },
-  bing: { label: 'Microsoft Bing', domain: 'bing.com', url: 'https://www.bing.com/search?q=' },
-  duckduckgo: { label: 'DuckDuckGo', domain: 'duckduckgo.com', url: 'https://duckduckgo.com/?q=' },
-  brave: { label: 'Brave Search', domain: 'search.brave.com', url: 'https://search.brave.com/search?q=' },
+  google: { name: 'Google', url: 'https://www.google.com/search?q=' },
+  duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
+  bing: { name: 'Bing', url: 'https://www.bing.com/search?q=' },
+  brave: { name: 'Brave Search', url: 'https://search.brave.com/search?q=' },
 };
 
-const ACCENT_PRESETS = [
-  { hex: '#2563eb', en: 'Windows Blue', ar: 'أزرق ويندوز' },
-  { hex: '#0e7490', en: 'Calm Teal', ar: 'تركواز هادئ' },
-  { hex: '#166534', en: 'Pine Green', ar: 'أخضر الصنوبر' },
-  { hex: '#9a3412', en: 'Warm Copper', ar: 'نحاسي دافئ' },
-  { hex: '#334155', en: 'Dark Slate', ar: 'أردوازي داكن' },
+const ACCENTS = [
+  { hex: '#2563EB', name: 'Ocean Blue' },
+  { hex: '#0F6CBD', name: 'Windows Blue' },
+  { hex: '#7C3AED', name: 'Iris Violet' },
+  { hex: '#0D9488', name: 'Teal' },
+  { hex: '#E11D48', name: 'Rose' },
 ];
 
-const ICONS = {
-  appearance: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 3 3 0 0 0 0-6 3 3 0 0 1 0-6"/></svg>',
-  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
-  privacy: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5C8.5 20.5 5 17 5 12V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
-  performance: '<svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>',
-  history: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  bookmarks: '<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z"/></svg>',
-  downloads: '<svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>',
-  extensions: '<svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>',
-  about: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
-  store: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4L10 14M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>',
+const WALLPAPERS = {
+  alpine: { id: 'alpine', nameEn: 'Alpine Dusk', nameAr: 'غسق الألب', file: './assets/alpine.jpg' },
+  desert: { id: 'desert', nameEn: 'Desert Horizon', nameAr: 'أفق الصحراء', file: './assets/desert.jpg' },
+  ocean: { id: 'ocean', nameEn: 'Deep Ocean', nameAr: 'أعماق المحيط', file: './assets/ocean.jpg' },
+  minimal: { id: 'minimal', nameEn: 'Calm Neutral', nameAr: 'خلفية هادئة', file: null },
 };
+const WALLPAPER_ORDER = ['alpine', 'desert', 'ocean', 'minimal'];
+
+const DNS_PROVIDERS = {
+  cloudflare: { label: 'Cloudflare 1.1.1.1', host: 'cloudflare-dns.com' },
+  quad9: { label: 'Quad9 9.9.9.9', host: 'dns.quad9.net' },
+  google: { label: 'Google 8.8.8.8', host: 'dns.google' },
+  off: { label: 'Off', host: '' },
+};
+
+const DEFAULT_SHORTCUTS = [
+  { id: 'sc-settings', title: 'Settings', url: 'browser://settings' },
+  { id: 'sc-extensions', title: 'Extensions', url: 'browser://extensions' },
+  { id: 'sc-downloads', title: 'Downloads', url: 'browser://downloads' },
+  { id: 'sc-history', title: 'History', url: 'browser://history' },
+  { id: 'sc-google', title: 'Google', url: 'https://www.google.com' },
+];
 
 const I18N = {
   en: {
-    placeholder: 'Search the web or enter URL...',
-    searchSettings: 'Search options...',
-    shieldOn: 'Privacy Shield is on',
-    shieldOff: 'Privacy Shield is off',
-    newTab: 'New tab',
-    newWindow: 'New window',
+    newTab: 'New Tab',
+    newWindow: 'New Window',
     incognito: 'Incognito',
     history: 'History',
     downloads: 'Downloads',
     bookmarks: 'Bookmarks',
+    manageBookmarks: 'Manage Bookmarks',
     extensions: 'Extensions',
+    vpnTitle: 'VPN & Encrypted DNS',
     deleteData: 'Delete browsing data',
     zoom: 'Zoom',
     saveAs: 'Save as',
@@ -74,1439 +58,2328 @@ const I18N = {
     find: 'Find...',
     print: 'Print...',
     translate: 'Translate page',
-    customUi: 'Custom UI',
+    customUi: 'Quick Options',
     exit: 'Exit',
     settings: 'Settings',
-    help: 'Help',
-    noBookmarks: 'Click the star icon in the address bar to add bookmarks',
-    saved: 'Saved successfully',
-    cleared: 'Selected browsing data cleared',
-    bmAdded: 'Added to bookmarks',
-    bmRemoved: 'Removed from bookmarks',
-    emptyList: 'Nothing here yet.',
-    searchPh: 'Search...',
-    remove: 'Remove',
-    open: 'Open',
-    openNewTab: 'New tab',
-    clearAll: 'Clear all',
-    showFolder: 'Show in folder',
-    extInstall: 'Install',
-    extFolder: 'Load Unpacked Folder',
-    extUrlPh: 'Paste Chrome Web Store URL or 32-char ID...',
-    extDownloading: 'Downloading & unpacking from Chrome Web Store...',
-    extStoreTitle: 'Browse Chrome Web Store',
-    extStoreDesc: 'Open any extension page in the store — a direct Install Extension bar will appear right at the top, or paste the link below.',
-    extStoreBtn: 'Open Chrome Web Store',
-    storeBarSub: 'One-click install directly into Desktop Browser (replaces Store button)',
-    storeBarInstall: 'Install Extension',
-    storeBarInstalling: 'Installing...',
-    storeBarInstalled: 'Installed',
-    storeBarRemove: 'Remove',
-    storeBarManage: 'Manage',
-    extOpen: 'Open',
-    extSettings: 'Settings',
-    extNoUi: 'Background extension (no popup or settings page)',
-    extToolbarTip: 'Click any extension icon in the toolbar to open its popup, or click Settings on a card below to configure filters and options.',
-    groupSettings: 'Preferences',
-    groupLibrary: 'Library & Tools',
-    navAppearance: 'Appearance',
-    navSearch: 'Search & Startup',
-    navPrivacy: 'Privacy & Security',
-    navPerformance: 'Performance',
-    navAbout: 'About & Shortcuts',
-    subAppearance: 'Customize language, theme, accent color, and toolbar layout.',
-    subSearch: 'Choose default search engine and start page behavior.',
-    subPrivacy: 'Control blocking shields, tracking protection, and browsing data.',
-    subPerformance: 'Tune Chromium hardware and scrolling performance.',
-    subHistory: 'Sites visited recently — click to reopen or remove.',
-    subBookmarks: 'Manage your saved websites and shortcuts bar.',
-    subDownloads: 'Files downloaded in this browser.',
-    subExtensions: 'Install extensions from Chrome Web Store or local folders.',
-    subAbout: 'Version details, engine info, and keyboard shortcuts.',
-    language: 'Language',
+    searchPlaceholder: 'Search the web or enter website address...',
+    ntpSearchPlaceholder: 'Search the web or open an internal page...',
+    searchBtn: 'Search',
+    customize: 'Customize',
+    addShortcut: 'Add Shortcut',
+    shortcutTitle: 'Shortcut name',
+    shortcutUrl: 'URL (https://... or browser://...)',
+    add: 'Add',
+    cancel: 'Cancel',
+    editionLabel: 'Chromium Windows Edition',
+    appearance: 'Appearance',
+    privacy: 'Privacy & Security',
+    vpnSection: 'VPN & DNS',
+    searchStartup: 'Search & Startup',
+    performance: 'Performance',
+    about: 'About',
+    restoreDefaults: 'Restore Defaults',
+    settingsSubtitle: 'Customize appearance, privacy, VPN tunnel, and browsing behavior.',
+    searchSettings: 'Search settings...',
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
-    lightDesc: 'Bright, crisp look for daytime browsing',
-    darkDesc: 'Low-glare palette for comfortable night use',
-    accent: 'Accent Color',
-    searchEngine: 'Default Search Engine',
-    homeUrl: 'Home Page URL',
-    showBookmarksBar: 'Show Bookmarks Bar',
-    showBookmarksBarDesc: 'Keep saved links visible beneath the address bar',
-    compactMode: 'Compact Toolbar',
-    compactModeDesc: 'Slim down toolbar padding for more reading space',
-    defaultZoom: 'Default Page Zoom',
-    adBlocker: 'Ad & Tracker Blocker',
-    adBlockerDesc: 'Block known ad and tracking domains at the network layer',
-    doNotTrack: 'Send Do Not Track Header',
-    doNotTrackDesc: 'Ask websites not to track your browsing activity',
-    httpsOnly: 'Prefer HTTPS Connections',
-    httpsOnlyDesc: 'Upgrade sites to encrypted connections automatically',
-    hwAccel: 'Hardware Acceleration',
-    hwAccelDesc: 'Use GPU acceleration when available (applies on restart)',
-    smoothScroll: 'Smooth Scrolling',
-    smoothScrollDesc: 'Enable smoother page scrolling motion',
-    clearSelected: 'Clear Selected Data',
+    system: 'System',
+    accentColor: 'Accent Color',
+    wallpaper: 'Start Page Wallpaper',
+    language: 'Language',
+    bookmarksBar: 'Show Bookmarks Bar',
+    bookmarksBarDesc: 'Keep favorite sites visible beneath the address bar.',
+    compactToolbar: 'Compact Toolbar',
+    compactToolbarDesc: 'Use tighter spacing for tabs and toolbar buttons.',
+    pageZoom: 'Default Page Zoom',
+    openFullSettings: 'Open Full Settings',
+    close: 'Close',
+    saveApply: 'Save & Apply',
+    checkIp: 'Check Public IP',
+    checkingIp: 'Checking...',
+    dnsLabel: 'Encrypted DNS (DoH)',
+    dnsDesc: 'Encrypts domain lookups natively inside Chromium with zero extra setup.',
+    dnsOff: 'Off',
+    proxyLabel: 'Proxy / VPN Tunnel',
+    proxyDesc: 'Route all browser traffic through a real SOCKS5, HTTP, or HTTPS VPN proxy.',
+    proxyPlaceholder: 'socks5://127.0.0.1:40000',
+    proxyUser: 'Username (optional)',
+    proxyPass: 'Password (optional)',
+    proxyPresets: 'Quick presets',
+    vpnHonestNote:
+      'Encrypted DNS-over-HTTPS works immediately for free with no account. To hide your IP address, enable Proxy / VPN Tunnel and enter a real SOCKS5/HTTP/HTTPS endpoint (such as Cloudflare WARP, Tor, or your own VPN proxy). No fake servers are bundled.',
+    vpnConnected: 'Tunnel Active',
+    vpnDnsOnly: 'DNS Encrypted',
+    vpnOff: 'Unencrypted',
+    extSubtitle: 'Install extensions from the Chrome Web Store or load unpacked local folders.',
+    openWebStore: 'Open Chrome Web Store',
+    cwsHeroTitle: 'Browse Chrome Web Store',
+    cwsHeroDesc:
+      'Click "Add to Chrome" directly on any store page, use the top install bar, or paste a store URL / 32-char ID below.',
+    extInputPlaceholder: 'Paste Chrome Web Store URL or 32-character extension ID...',
+    install: 'Install',
+    loadUnpacked: 'Load Unpacked Folder',
+    openPopup: 'Open',
+    extSettings: 'Settings',
+    inspect: 'Inspect',
+    remove: 'Remove',
+    noExtensions: 'No extensions installed yet. Open the Chrome Web Store or load an unpacked folder.',
+    extCompatNote:
+      'Native chrome.webRequest access is enabled (global request interception is disabled so ad blockers and privacy extensions keep working properly). Use Inspect to open DevTools on any extension page.',
+    clearAll: 'Clear All',
+    showInFolder: 'Show in Folder',
+    noDownloads: 'No downloads recorded yet.',
+    noHistory: 'No browsing history yet.',
+    noBookmarks: 'No bookmarks saved yet.',
     today: 'Today',
     earlier: 'Earlier',
-    save: 'Save',
-    add: 'Add',
-    version: 'Version',
-    build: 'Build',
-    blocked: 'Blocked',
-    shortcutsTitle: 'Keyboard Shortcuts',
-    copied: 'URL copied',
+    openInNewTab: 'Open',
+    searchHistory: 'Search history...',
+    addBookmark: 'Add Bookmark',
+    bmTitlePlaceholder: 'Bookmark title',
+    bmUrlPlaceholder: 'https://example.com',
+    dnsOnMenu: 'Encrypted DNS is on',
+    dnsOffMenu: 'Encrypted DNS is off',
+    proxyOnMenu: 'VPN Proxy Tunnel active',
+    clearConfirmToast: 'Browsing data cleared',
+    configSaved: 'Settings saved',
+    configReset: 'Defaults restored',
+    startupBehavior: 'On Startup',
+    startupNewTab: 'Open Start Page',
+    startupHome: 'Open Custom Home URL',
+    homeUrl: 'Home Page URL',
+    searchEngine: 'Default Search Engine',
+    browserName: 'Browser Name',
+    httpsOnly: 'HTTPS-Only Mode',
+    httpsOnlyDesc: 'Prefer secure encrypted connections when supported.',
+    doNotTrack: 'Send Do Not Track',
+    doNotTrackDesc: 'Include the DNT header on outgoing website requests.',
+    thirdPartyCookies: 'Block Third-Party Cookies',
+    thirdPartyCookiesDesc: 'Reduce cross-site tracking across tabs.',
+    memorySaver: 'Memory Saver',
+    memorySaverDesc: 'Free memory from inactive background tabs.',
+    hwAccel: 'Hardware Acceleration',
+    hwAccelDesc: 'Use GPU rendering when available (applies on restart).',
+    smoothScroll: 'Smooth Scrolling',
+    smoothScrollDesc: 'Enable fluid scrolling animation (applies on restart).',
+    preloadPages: 'Preload Pages',
+    preloadPagesDesc: 'Prefetch links to make browsing feel faster.',
+    totalDownloads: 'Total Files',
+    completed: 'Completed',
+    inProgress: 'Active',
+    storeBarTitle: 'Chrome Web Store Extension',
+    storeBarSub: 'Click Add to Chrome on the page or use this quick install bar.',
+    storeBarInstall: 'Install Extension',
+    storeBarInstalled: 'Installed',
+    storeBarManage: 'Manage',
+    installing: 'Installing...',
+    versionLabel: 'Version',
+    buildLabel: 'Build',
+    chromiumLabel: 'Chromium',
+    electronLabel: 'Electron',
+    platformLabel: 'Platform',
+    restartHint: 'Hardware and smooth scrolling changes take effect after restarting the browser.',
   },
   ar: {
-    placeholder: 'ابحث في الويب أو اكتب رابط الموقع...',
-    searchSettings: 'ابحث داخل الخيارات...',
-    shieldOn: 'درع الخصوصية مفعّل',
-    shieldOff: 'درع الخصوصية متوقف',
     newTab: 'لسان جديد',
     newWindow: 'نافذة جديدة',
-    incognito: 'تصفح خفي',
+    incognito: 'تصفح متخفي',
     history: 'السجل',
     downloads: 'التنزيلات',
     bookmarks: 'المفضلة',
+    manageBookmarks: 'إدارة المفضلة',
     extensions: 'الإضافات',
+    vpnTitle: 'الشبكة الخاصة والتصفح المشفر',
     deleteData: 'مسح بيانات التصفح',
     zoom: 'التكبير',
     saveAs: 'حفظ كـ',
     image: 'صورة',
-    file: 'صفحة',
+    file: 'ملف HTML',
     tools: 'أدوات',
     find: 'بحث...',
     print: 'طباعة...',
     translate: 'ترجمة الصفحة',
-    customUi: 'تخصيص الواجهة',
+    customUi: 'الخيارات السريعة',
     exit: 'خروج',
     settings: 'الإعدادات',
-    help: 'مساعدة',
-    noBookmarks: 'اضغط على أيقونة النجمة في شريط العنوان لإضافة مواقع للمفضلة',
-    saved: 'تم الحفظ بنجاح',
-    cleared: 'تم مسح البيانات المحددة',
-    bmAdded: 'تمت الإضافة إلى المفضلة',
-    bmRemoved: 'تمت الإزالة من المفضلة',
-    emptyList: 'لا توجد عناصر بعد.',
-    searchPh: 'بحث...',
-    remove: 'إزالة',
-    open: 'فتح',
-    openNewTab: 'لسان جديد',
-    clearAll: 'مسح الكل',
-    showFolder: 'فتح المجلد',
-    extInstall: 'تثبيت',
-    extFolder: 'تحميل مجلد إضافة',
-    extUrlPh: 'الصق رابط إضافة من متجر كروم أو معرّفها...',
-    extDownloading: 'جاري التنزيل وفك الضغط من متجر كروم...',
-    extStoreTitle: 'تصفح متجر كروم للإضافات',
-    extStoreDesc: 'افتح صفحة أي إضافة في المتجر وسيظهر لك شريط تثبيت مباشر في الأعلى بضغطة واحدة، أو الصق الرابط بالأسفل.',
-    extStoreBtn: 'فتح متجر كروم للإضافات',
-    storeBarSub: 'تثبيت مباشر بضغطة واحدة داخل المتصفح (بديل زر المتجر)',
-    storeBarInstall: 'تثبيت الإضافة',
-    storeBarInstalling: 'جاري التثبيت...',
-    storeBarInstalled: 'مُثبّتة',
-    storeBarRemove: 'إزالة',
-    storeBarManage: 'الإضافات',
-    extOpen: 'فتح',
-    extSettings: 'الإعدادات',
-    extNoUi: 'إضافة تعمل في الخلفية (بدون نافذة أو صفحة إعدادات)',
-    extToolbarTip: 'اضغط على أيقونة أي إضافة في الشريط العلوي لفتح نافذة التحكم الخاصة بها، أو اضغط الإعدادات بالأسفل لضبط خياراتها وفلاترها.',
-    groupSettings: 'التفضيلات',
-    groupLibrary: 'المكتبة والأدوات',
-    navAppearance: 'المظهر والتخصيص',
-    navSearch: 'البحث والبدء',
-    navPrivacy: 'الخصوصية والأمان',
-    navPerformance: 'الأداء والسرعة',
-    navAbout: 'حول المتصفح',
-    subAppearance: 'تحكم في اللغة والسمة ولون التمييز وتخطيط شريط الأدوات.',
-    subSearch: 'اختر محرك البحث الافتراضي ورابط صفحة البداية.',
-    subPrivacy: 'تحكم في حاجب الإعلانات والحماية ومسح بيانات التصفح.',
-    subPerformance: 'ضبط تسريع الرسوميات وسلاسة التصفح لنواة كروميوم.',
-    subHistory: 'المواقع التي زرتها مؤخراً — اضغط لفتحها أو إزالتها.',
-    subBookmarks: 'إدارة مواقعك المحفوظة وشريط المفضلة.',
-    subDownloads: 'قائمة الملفات التي تم تنزيلها داخل المتصفح.',
-    subExtensions: 'تثبيت إضافات متجر كروم أو مجلدات الإضافات غير المضغوطة.',
-    subAbout: 'رقم الإصدار والبناء وتفاصيل النواة واختصارات لوحة المفاتيح.',
-    language: 'اللغة',
-    theme: 'المظهر',
+    searchPlaceholder: 'ابحث في الويب أو أدخل عنوان موقع...',
+    ntpSearchPlaceholder: 'ابحث في الويب أو افتح صفحة داخلية...',
+    searchBtn: 'بحث',
+    customize: 'تخصيص',
+    addShortcut: 'إضافة اختصار',
+    shortcutTitle: 'اسم الاختصار',
+    shortcutUrl: 'الرابط (https://... أو browser://...)',
+    add: 'إضافة',
+    cancel: 'إلغاء',
+    editionLabel: 'إصدار كروميوم لويندوز',
+    appearance: 'المظهر',
+    privacy: 'الخصوصية والأمان',
+    vpnSection: 'الشبكة الخاصة و DNS',
+    searchStartup: 'البحث وبدء التشغيل',
+    performance: 'الأداء',
+    about: 'حول المتصفح',
+    restoreDefaults: 'استعادة الافتراضي',
+    settingsSubtitle: 'خصّص المظهر والخصوصية ونفق الشبكة الخاصة وسلوك التصفح.',
+    searchSettings: 'ابحث في الإعدادات...',
+    theme: 'السمة',
     light: 'فاتح',
     dark: 'داكن',
-    lightDesc: 'واجهة مشرقة وواضحة للعمل النهاري',
-    darkDesc: 'ألوان مريحة للعين في الإضاءة الهادئة',
-    accent: 'لون التمييز',
-    searchEngine: 'محرك البحث الافتراضي',
-    homeUrl: 'رابط الصفحة الرئيسية',
-    showBookmarksBar: 'إظهار شريط المفضلة',
-    showBookmarksBarDesc: 'عرض الروابط المحفوظة أسفل شريط العنوان',
-    compactMode: 'الشريط المدمج',
-    compactModeDesc: 'تقليص ارتفاع الأشرطة لمساحة قراءة أوسع',
-    defaultZoom: 'تكبير الصفحات الافتراضي',
-    adBlocker: 'حاجب الإعلانات والمتتبعات',
-    adBlockerDesc: 'يمنع تحميل نطاقات الإعلانات والتتبع تلقائياً',
-    doNotTrack: 'إرسال طلب عدم التتبع',
-    doNotTrackDesc: 'يطلب من المواقع عدم تتبع نشاط تصفحك',
-    httpsOnly: 'تفضيل الاتصال المشفر HTTPS',
-    httpsOnlyDesc: 'الترقية التلقائية للاتصالات الآمنة متى توفرت',
-    hwAccel: 'تسريع الرسوميات',
-    hwAccelDesc: 'الاستفادة من بطاقة الشاشة (يطبق بعد إعادة التشغيل)',
-    smoothScroll: 'التمرير الانسيابي',
-    smoothScrollDesc: 'حركة تمرير أكثر سلاسة داخل الصفحات',
-    clearSelected: 'مسح البيانات المحددة',
+    system: 'تلقائي',
+    accentColor: 'اللون المميز',
+    wallpaper: 'خلفية صفحة البداية',
+    language: 'اللغة',
+    bookmarksBar: 'إظهار شريط المفضلة',
+    bookmarksBarDesc: 'إبقاء المواقع المفضلة ظاهرة أسفل شريط العنوان.',
+    compactToolbar: 'شريط أدوات مضغوط',
+    compactToolbarDesc: 'استخدام مسافات أصغر للألسنة وأزرار الشريط العلوي.',
+    pageZoom: 'نسبة التكبير الافتراضية',
+    openFullSettings: 'فتح الإعدادات الكاملة',
+    close: 'إغلاق',
+    saveApply: 'حفظ وتطبيق',
+    checkIp: 'فحص عنوان IP',
+    checkingIp: 'جاري الفحص...',
+    dnsLabel: 'نظام DNS المشفر (DoH)',
+    dnsDesc: 'يشفّر استعلامات النطاقات مباشرة داخل كروميوم بدون أي إعداد إضافي.',
+    dnsOff: 'إيقاف',
+    proxyLabel: 'نفق البروكسي / VPN',
+    proxyDesc: 'توجيه حركة المتصفح عبر خادم SOCKS5 أو HTTP أو HTTPS حقيقي.',
+    proxyPlaceholder: 'socks5://127.0.0.1:40000',
+    proxyUser: 'اسم المستخدم (اختياري)',
+    proxyPass: 'كلمة المرور (اختياري)',
+    proxyPresets: 'إعدادات سريعة',
+    vpnHonestNote:
+      'يعمل نظام DNS المشفر مجاناً وفوراً بدون حساب. لإخفاء عنوان IP الخاص بك فعّل نفق البروكسي وأدخل عنوان خادم حقيقي مثل Cloudflare WARP أو Tor أو خادمك الخاص. لا توجد خوادم وهمية داخل المتصفح.',
+    vpnConnected: 'النفق متصل',
+    vpnDnsOnly: 'DNS مشفر',
+    vpnOff: 'غير مشفر',
+    extSubtitle: 'ثبّت الإضافات من متجر كروم أو حمّل مجلدات محلية غير مضغوطة.',
+    openWebStore: 'فتح متجر كروم',
+    cwsHeroTitle: 'تصفح متجر إضافات كروم',
+    cwsHeroDesc:
+      'اضغط Add to Chrome داخل صفحة الإضافة أو استخدم شريط التثبيت العلوي أو الصق الرابط أو المعرف بالأسفل.',
+    extInputPlaceholder: 'الصق رابط متجر كروم أو معرف الإضافة المكون من 32 حرفاً...',
+    install: 'تثبيت',
+    loadUnpacked: 'تحميل مجلد محلي',
+    openPopup: 'فتح',
+    extSettings: 'الإعدادات',
+    inspect: 'فحص',
+    remove: 'إزالة',
+    noExtensions: 'لا توجد إضافات مثبتة بعد. افتح متجر كروم أو حمّل مجلداً محلياً.',
+    extCompatNote:
+      'تم تفعيل الوصول المباشر لـ chrome.webRequest بدون اعتراض عام للطلبات حتى تعمل إضافات حجب الإعلانات وصفحات إعداداتها بشكل سليم. استخدم زر فحص لفتح أدوات المطور لأي إضافة.',
+    clearAll: 'مسح الكل',
+    showInFolder: 'عرض في المجلد',
+    noDownloads: 'لا توجد تنزيلات مسجلة بعد.',
+    noHistory: 'لا يوجد سجل تصفح بعد.',
+    noBookmarks: 'لا توجد مفضلات محفوظة بعد.',
     today: 'اليوم',
     earlier: 'سابقاً',
-    save: 'حفظ',
-    add: 'إضافة',
-    version: 'الإصدار',
-    build: 'البناء',
-    blocked: 'المحجوب',
-    shortcutsTitle: 'اختصارات لوحة المفاتيح',
-    copied: 'تم نسخ الرابط',
+    openInNewTab: 'فتح',
+    searchHistory: 'ابحث في السجل...',
+    addBookmark: 'إضافة مفضلة',
+    bmTitlePlaceholder: 'عنوان الموقع',
+    bmUrlPlaceholder: 'https://example.com',
+    dnsOnMenu: 'نظام DNS المشفر مفعّل',
+    dnsOffMenu: 'نظام DNS المشفر متوقف',
+    proxyOnMenu: 'نفق الشبكة الخاصة مفعّل',
+    clearConfirmToast: 'تم مسح بيانات التصفح',
+    configSaved: 'تم حفظ الإعدادات',
+    configReset: 'تمت استعادة الإعدادات الافتراضية',
+    startupBehavior: 'عند بدء التشغيل',
+    startupNewTab: 'فتح صفحة البداية',
+    startupHome: 'فتح الصفحة الرئيسية المخصصة',
+    homeUrl: 'رابط الصفحة الرئيسية',
+    searchEngine: 'محرك البحث الافتراضي',
+    browserName: 'اسم المتصفح',
+    httpsOnly: 'وضع HTTPS فقط',
+    httpsOnlyDesc: 'تفضيل الاتصالات المشفرة الآمنة عند توفرها.',
+    doNotTrack: 'إرسال طلب عدم التتبع',
+    doNotTrackDesc: 'تضمين ترويسة عدم التتبع مع الطلبات الصادرة.',
+    thirdPartyCookies: 'حظر ملفات تعريف الارتباط الخارجية',
+    thirdPartyCookiesDesc: 'تقليل التتبع عبر المواقع والألسنة.',
+    memorySaver: 'موفر الذاكرة',
+    memorySaverDesc: 'تحرير الذاكرة من الألسنة غير النشطة في الخلفية.',
+    hwAccel: 'تسريع العتاد',
+    hwAccelDesc: 'استخدام معالج الرسوميات عند توفره (بعد إعادة التشغيل).',
+    smoothScroll: 'التمرير السلس',
+    smoothScrollDesc: 'تفعيل حركة التمرير الانسيابية (بعد إعادة التشغيل).',
+    preloadPages: 'التحميل المسبق للصفحات',
+    preloadPagesDesc: 'تهيئة الروابط مسبقاً لتسريع التصفح.',
+    totalDownloads: 'إجمالي الملفات',
+    completed: 'المكتملة',
+    inProgress: 'النشطة',
+    storeBarTitle: 'إضافة من متجر كروم',
+    storeBarSub: 'اضغط Add to Chrome في الصفحة أو استخدم شريط التثبيت السريع.',
+    storeBarInstall: 'تثبيت الإضافة',
+    storeBarInstalled: 'مثبتة',
+    storeBarManage: 'إدارة',
+    installing: 'جاري التثبيت...',
+    versionLabel: 'الإصدار',
+    buildLabel: 'البناء',
+    chromiumLabel: 'كروميوم',
+    electronLabel: 'إلكترون',
+    platformLabel: 'النظام',
+    restartHint: 'تسري تغييرات تسريع العتاد والتمرير السلس بعد إعادة تشغيل المتصفح.',
   },
 };
 
-let appInfo = { version: '2.0.0', build: 6, incognito: false, partition: '', userAgent: '', chromium: '', electron: '', blockedCount: 0 };
-let config = null;
+const ICON_SVG = {
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>',
+  settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>',
+  puzzle: '<svg viewBox="0 0 24 24"><path d="M14.5 5.5a2 2 0 1 0-4 0H6a1 1 0 0 0-1 1v4a2 2 0 1 1 0 4v4a1 1 0 0 0 1 1h4a2 2 0 1 1 4 0h4a1 1 0 0 0 1-1v-4.5a2 2 0 1 0 0-4V6.5a1 1 0 0 0-1-1h-3.5z"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>',
+  history: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5C8.5 20.5 5 17 5 12V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+  palette: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="14" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="12.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>',
+  zap: '<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  reset: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  image: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>',
+};
+
+// ===== App State =====
+let config = {
+  browserName: 'Desktop Browser',
+  language: 'en',
+  theme: 'light',
+  accentColor: '#2563EB',
+  showBookmarksBar: true,
+  compactMode: false,
+  zoomPercent: 100,
+  wallpaper: 'alpine',
+  searchEngine: 'google',
+  searchQueryUrl: 'https://www.google.com/search?q=',
+  homeUrl: 'browser://newtab',
+  startupBehavior: 'newtab',
+  shortcuts: DEFAULT_SHORTCUTS.slice(),
+  vpn: { mode: 'off', proxyRules: '', proxyUser: '', proxyPass: '', dnsProvider: 'cloudflare' },
+  privacy: { adBlockerEnabled: false, privacyLevel: 'standard', blockThirdPartyCookies: true, httpsOnly: true, doNotTrack: true },
+  performance: { memorySaver: true, hardwareAcceleration: true, smoothScrolling: true, preloadPages: false },
+};
+let appInfo = { version: '2.1.0', build: 7, chromium: '', electron: '', platform: 'win32', incognito: false, partition: '' };
 let bookmarks = [];
-let installedExtensions = [];
-let storeBarBusy = false;
+let extensionsCache = [];
 let tabs = [];
 let activeTabId = null;
-let activeHubSection = 'appearance';
-let zoomPercent = 100;
+let tabCounter = 1;
+let settingsSection = 'appearance';
+let settingsSearchQuery = '';
+let historySearchQuery = '';
+let ntpClockTimer = null;
+let showAddShortcutForm = false;
 let toastTimer = null;
+let lastIpResult = null;
+let isCheckingIp = false;
+let storeInstalling = false;
+let hoverPreviewTimer = null;
+let hoverPreviewTabId = null;
+const tabPreviewCache = new Map();
+const systemThemeMq = window.matchMedia('(prefers-color-scheme: dark)');
 
-function t(key) {
-  const lang = config?.language === 'ar' ? 'ar' : 'en';
-  return I18N[lang][key] || I18N.en[key] || key;
+// ===== DOM Refs =====
+const $ = (id) => document.getElementById(id);
+const tabStrip = $('tab-strip');
+const viewport = $('viewport');
+const internalView = $('internal-view');
+const omnibox = $('omnibox');
+const bookmarksBar = $('bookmarks-bar');
+const bookmarksList = $('bookmarks-list');
+const storeBar = $('store-bar');
+const findBar = $('find-bar');
+const findInput = $('find-input');
+const findCount = $('find-count');
+const mainMenu = $('main-menu');
+const vpnPopover = $('vpn-popover');
+const quickDrawer = $('quick-drawer');
+const quickBackdrop = $('quick-backdrop');
+const tabPreview = $('tab-preview');
+const toastEl = $('toast');
+
+// ===== Helpers =====
+const t = (key) => (I18N[config.language] || I18N.en)[key] || I18N.en[key] || key;
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isInternalUrl(url) {
+  return typeof url === 'string' && url.startsWith('browser://');
+}
+
+function parseInternalRoute(url) {
+  if (!isInternalUrl(url)) return null;
+  const clean = url.replace('browser://', '').split(/[?#]/)[0].toLowerCase();
+  if (['newtab', 'settings', 'extensions', 'downloads', 'history', 'bookmarks'].includes(clean)) {
+    return clean;
+  }
+  return 'newtab';
+}
+
+function normalizeUrlInput(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return 'browser://newtab';
+  if (isInternalUrl(value)) return value;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^chrome-extension:\/\//i.test(value)) return value;
+  if (/^localhost(:\d+)?(\/|$)/i.test(value) || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/|$)/.test(value)) {
+    return 'http://' + value;
+  }
+  if (!/\s/.test(value) && value.includes('.')) {
+    return 'https://' + value;
+  }
+  const base = (SEARCH_ENGINES[config.searchEngine] || SEARCH_ENGINES.google).url;
+  return base + encodeURIComponent(value);
+}
+
+function isSafeOpenUrl(url) {
+  return isInternalUrl(url) || /^https?:\/\//i.test(url);
+}
+
+function getInternalTitle(route) {
+  switch (route) {
+    case 'settings': return t('settings');
+    case 'extensions': return t('extensions');
+    case 'downloads': return t('downloads');
+    case 'history': return t('history');
+    case 'bookmarks': return t('bookmarks');
+    default: return t('newTab');
+  }
+}
+
+function getInternalIcon(route) {
+  switch (route) {
+    case 'settings': return ICON_SVG.settings;
+    case 'extensions': return ICON_SVG.puzzle;
+    case 'downloads': return ICON_SVG.download;
+    case 'history': return ICON_SVG.history;
+    case 'bookmarks': return ICON_SVG.star;
+    default: return ICON_SVG.compass;
+  }
+}
+
+function getEffectiveTheme() {
+  if (appInfo.incognito) return 'dark';
+  if (config.theme === 'system') return systemThemeMq.matches ? 'dark' : 'light';
+  return config.theme === 'dark' ? 'dark' : 'light';
 }
 
 function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
 }
 
-function getDomainLetter(url) {
-  try {
-    const u = new URL(url);
-    return (u.hostname.replace(/^www\./, '')[0] || 'W').toUpperCase();
-  } catch {
-    return 'W';
-  }
+function formatClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const locale = config.language === 'ar' ? 'ar-SA' : 'en-US';
+  const dateStr = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+  return { time: hh + ':' + mm, date: dateStr };
 }
 
-function formatTime(ts) {
-  const d = new Date(ts);
-  return d.toLocaleTimeString(config?.language === 'ar' ? 'ar-SA' : 'en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function applyConfig() {
-  if (!config) return;
-  const lang = config.language === 'ar' ? 'ar' : 'en';
-  const isRtl = lang === 'ar';
-  document.documentElement.lang = lang;
-  document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
-  document.body.dataset.theme = config.theme === 'dark' || appInfo.incognito ? 'dark' : 'light';
-  document.documentElement.style.setProperty('--accent', config.accentColor || '#2563eb');
-
-  omnibox.placeholder = t('placeholder');
-  hubSearch.placeholder = t('searchSettings');
-  document.getElementById('hub-brand-name').textContent = config.browserName || 'Desktop Browser';
-  document.getElementById('hub-brand-ver').textContent = 'v' + appInfo.version + ' · Build ' + appInfo.build;
-  document.getElementById('menu-lang-pill').textContent = isRtl ? 'AR' : 'EN';
-  bookmarksBar.classList.toggle('hidden', config.showBookmarksBar === false);
-
-  const shieldOn = Boolean(config.privacy?.adBlockerEnabled);
-  document.getElementById('btn-shield').classList.toggle('shield-on', shieldOn);
-  const banner = document.getElementById('menu-shield-toggle');
-  banner.classList.toggle('on', shieldOn);
-  banner.classList.toggle('off', !shieldOn);
-  document.getElementById('menu-shield-text').textContent = shieldOn ? t('shieldOn') : t('shieldOff');
-
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n');
-    if (key) el.textContent = t(key);
-  });
-
-  document.getElementById('zoom-reset').textContent = zoomPercent + '%';
-  document.getElementById('btn-back').style.transform = isRtl ? 'scaleX(-1)' : '';
-  document.getElementById('btn-forward').style.transform = isRtl ? 'scaleX(-1)' : '';
-
-  const toolbar = document.querySelector('.toolbar');
-  if (toolbar) toolbar.style.padding = config.compactMode ? '4px 10px' : '7px 12px';
-  updateStoreBar();
-}
-
-async function saveConfigPatch(patch) {
-  config = {
-    ...config,
-    ...patch,
-    privacy: { ...config.privacy, ...(patch.privacy || {}) },
-    performance: { ...config.performance, ...(patch.performance || {}) },
-  };
-  await window.desktopBrowser.saveConfig(config);
-  applyConfig();
+function formatBytes(bytes) {
+  const n = Number(bytes || 0);
+  if (!n) return '—';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / (1024 * 1024)).toFixed(2) + ' MB';
 }
 
 function getActiveTab() {
-  return tabs.find((item) => item.id === activeTabId) || tabs[0];
-}
-
-function getActiveWebview() {
-  const tab = getActiveTab();
-  return tab ? tab.webview : null;
-}
-
-function updateStarState() {
-  const tab = getActiveTab();
-  const url = tab ? tab.url : '';
-  document.getElementById('btn-star').classList.toggle('bookmarked', bookmarks.some((b) => b.url === url));
-}
-
-function renderTabs() {
-  tabStrip.innerHTML = '';
-  tabs.forEach((tab) => {
-    const el = document.createElement('div');
-    el.className = 'tab-item' + (tab.id === activeTabId ? ' active' : '');
-    const title = document.createElement('span');
-    title.className = 'tab-title';
-    title.textContent = tab.title || t('newTab');
-    const closeBtn = document.createElement('button');
-    closeBtn.className = 'tab-close';
-    closeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    closeBtn.onclick = (e) => {
-      e.stopPropagation();
-      closeTab(tab.id);
-    };
-    el.onclick = () => switchTab(tab.id);
-    el.append(title, closeBtn);
-    tabStrip.appendChild(el);
-  });
-}
-
-function renderBookmarksBar() {
-  bookmarksBar.innerHTML = '';
-  if (!bookmarks.length) {
-    const span = document.createElement('span');
-    span.className = 'bm-empty';
-    span.textContent = t('noBookmarks');
-    bookmarksBar.appendChild(span);
-    return;
-  }
-  bookmarks.slice(0, 14).forEach((bm) => {
-    const btn = document.createElement('button');
-    btn.className = 'bm-chip';
-    btn.textContent = bm.title || bm.url;
-    btn.title = bm.url;
-    btn.onclick = () => navigateTo(bm.url);
-    bookmarksBar.appendChild(btn);
-  });
+  return tabs.find((x) => x.id === activeTabId) || null;
 }
 
 function parseStoreExtensionUrl(url) {
   if (!url) return null;
   try {
     const u = new URL(url);
-    const isStore =
-      (u.hostname === 'chromewebstore.google.com' && u.pathname.includes('/detail/')) ||
-      (u.hostname === 'chrome.google.com' && u.pathname.includes('/webstore/detail/'));
-    if (!isStore) return null;
-    const match = u.pathname.match(/\/([a-p]{32})(?:\/|$)/);
-    if (!match) return null;
-    const slugMatch = u.pathname.match(/\/detail\/([^/]+)\/[a-p]{32}/);
-    const slugName = slugMatch
-      ? decodeURIComponent(slugMatch[1]).replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-      : 'Chrome Extension';
-    return { id: match[1], name: slugName, url };
+    if (u.hostname !== 'chromewebstore.google.com' && u.hostname !== 'chrome.google.com') return null;
+    if (!u.pathname.includes('/detail/')) return null;
+    const match = u.pathname.match(/([a-p]{32})/);
+    return match ? match[1] : null;
   } catch {
     return null;
   }
 }
 
-function renderToolbarExtensions() {
-  if (!extToolbar) return;
-  extToolbar.innerHTML = '';
-  installedExtensions.slice(0, 8).forEach((ext) => {
-    const btn = document.createElement('button');
-    btn.className = 'ext-tb-btn';
-    btn.title = ext.name + (ext.hasPopup || ext.hasOptions ? '' : ' (' + t('extNoUi') + ')');
-    if (ext.iconDataUrl) {
-      const img = document.createElement('img');
-      img.src = ext.iconDataUrl;
-      img.alt = ext.name;
-      btn.appendChild(img);
-    } else {
-      btn.innerHTML = ICONS.extensions;
+function closeOverlays(except = '') {
+  if (except !== 'menu') mainMenu.classList.add('hidden');
+  if (except !== 'vpn') vpnPopover.classList.add('hidden');
+  if (except !== 'drawer') {
+    quickDrawer.classList.add('hidden');
+    quickBackdrop.classList.add('hidden');
+  }
+}
+
+// ===== Config & Theme =====
+async function persistConfig(showNotice = false) {
+  await api.saveConfig(config);
+  applyAppearance();
+  if (showNotice) showToast(t('configSaved'));
+}
+
+function applyAppearance() {
+  const isAr = config.language === 'ar';
+  document.documentElement.lang = isAr ? 'ar' : 'en';
+  document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+
+  document.body.dataset.theme = getEffectiveTheme();
+  document.body.classList.toggle('compact', Boolean(config.compactMode));
+  document.documentElement.style.setProperty('--accent', config.accentColor || '#2563EB');
+
+  $('brand-chip-text').textContent = config.browserName || 'Desktop Browser';
+  document.title = appInfo.incognito ? `${config.browserName} (Incognito)` : config.browserName;
+  $('incognito-badge').classList.toggle('hidden', !appInfo.incognito);
+
+  omnibox.placeholder = t('searchPlaceholder');
+  findInput.placeholder = t('find');
+  bookmarksBar.classList.toggle('hidden', config.showBookmarksBar === false);
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = t(key);
+  });
+
+  // VPN / DNS indicators
+  const vpn = config.vpn || {};
+  const isProxyOn = vpn.mode === 'proxy' && Boolean((vpn.proxyRules || '').trim());
+  const isDnsOn = (vpn.dnsProvider || 'cloudflare') !== 'off';
+  const shieldBtn = $('btn-vpn-omni');
+  const tbVpnBtn = $('btn-tb-vpn');
+  const omniPill = $('vpn-omni-pill');
+  const menuShield = $('menu-shield-toggle');
+
+  shieldBtn.classList.toggle('shield-on', isProxyOn || isDnsOn);
+  tbVpnBtn.classList.toggle('vpn-on', isProxyOn);
+  if (isProxyOn) {
+    omniPill.textContent = 'VPN';
+    omniPill.classList.remove('hidden');
+    $('menu-vpn-pill').textContent = 'VPN';
+    $('menu-shield-text').textContent = t('proxyOnMenu');
+    menuShield.className = 'shield-banner on';
+  } else if (isDnsOn) {
+    omniPill.textContent = 'DoH';
+    omniPill.classList.remove('hidden');
+    $('menu-vpn-pill').textContent = 'DoH';
+    $('menu-shield-text').textContent = t('dnsOnMenu');
+    menuShield.className = 'shield-banner on';
+  } else {
+    omniPill.classList.add('hidden');
+    $('menu-vpn-pill').textContent = 'OFF';
+    $('menu-shield-text').textContent = t('dnsOffMenu');
+    menuShield.className = 'shield-banner off';
+  }
+
+  $('menu-lang-pill').textContent = isAr ? 'AR' : 'EN';
+  $('menu-ver-pill').textContent = 'v' + appInfo.version;
+  $('zoom-reset').textContent = (config.zoomPercent || 100) + '%';
+
+  // Apply zoom to all live webviews
+  const zoomFactor = (config.zoomPercent || 100) / 100;
+  tabs.forEach((tab) => {
+    if (tab.webview && tab.domReady) {
+      try { tab.webview.setZoomFactor(zoomFactor); } catch {}
     }
-    btn.onclick = async () => {
-      if (ext.hasPopup) {
-        const res = await window.desktopBrowser.openExtensionPopup(ext.id);
-        if (res && !res.ok && res.error) showToast(res.error);
-      } else if (ext.hasOptions) {
-        const res = await window.desktopBrowser.openExtensionOptions(ext.id);
-        if (res && !res.ok && res.error) showToast(res.error);
-      } else {
-        openHub('extensions');
-      }
-    };
-    extToolbar.appendChild(btn);
   });
 }
 
-async function refreshExtensionsCache() {
-  try {
-    installedExtensions = await window.desktopBrowser.listExtensions();
-  } catch {
-    installedExtensions = [];
-  }
+// ===== Bookmarks Bar =====
+async function refreshBookmarks() {
+  bookmarks = await api.getBookmarks();
+  renderBookmarksBar();
+  updateStarIcon();
+}
+
+function renderBookmarksBar() {
+  bookmarksList.innerHTML = '';
+  bookmarks.forEach((bm) => {
+    const btn = document.createElement('button');
+    btn.className = 'bm-chip';
+    btn.title = bm.url;
+    btn.innerHTML = `${ICON_SVG.star}<span>${esc(bm.title || bm.url)}</span>`;
+    btn.addEventListener('click', () => navigateActiveTab(bm.url));
+    bookmarksList.appendChild(btn);
+  });
+}
+
+function updateStarIcon() {
+  const tab = getActiveTab();
+  const isBm = tab && tab.url && bookmarks.some((b) => b.url === tab.url);
+  $('btn-star').classList.toggle('bookmarked', Boolean(isBm));
+}
+
+// ===== Toolbar Extensions & Store Bar =====
+function renderToolbarExtensions() {
+  const wrap = $('ext-toolbar');
+  wrap.innerHTML = '';
+  extensionsCache.forEach((ext) => {
+    const btn = document.createElement('button');
+    btn.className = 'ext-tb-btn';
+    btn.title = ext.name;
+    btn.innerHTML = ext.iconDataUrl
+      ? `<img src="${ext.iconDataUrl}" alt="${esc(ext.name)}" />`
+      : ICON_SVG.puzzle;
+    btn.addEventListener('click', () => {
+      if (ext.hasPopup) api.openExtensionPopup(ext.id);
+      else if (ext.hasOptions) api.openExtensionOptions(ext.id);
+      else navigateActiveTab('browser://extensions');
+    });
+    wrap.appendChild(btn);
+  });
+  $('btn-tb-ext').classList.toggle('ext-ready', extensionsCache.length > 0);
+}
+
+async function refreshExtensions() {
+  extensionsCache = await api.listExtensions();
   renderToolbarExtensions();
+  updateStoreBar();
+  const active = getActiveTab();
+  if (active && parseInternalRoute(active.url) === 'extensions') {
+    renderInternalView('extensions');
+  }
 }
 
 function updateStoreBar() {
   const tab = getActiveTab();
-  const detected = tab ? parseStoreExtensionUrl(tab.url) : null;
-  btnTbExt.classList.toggle('ext-ready', Boolean(detected));
-  if (!detected) {
+  const storeId = tab && !isInternalUrl(tab.url) ? parseStoreExtensionUrl(tab.url) : null;
+  if (!storeId) {
     storeBar.classList.add('hidden');
     return;
   }
-
-  const cleanTitle =
-    tab.title && tab.title !== t('newTab') && !tab.title.startsWith('http')
-      ? tab.title.replace(/\s*[-–|]\s*Chrome Web Store.*$/i, '').trim()
-      : detected.name;
-
-  storeBarTitle.textContent = cleanTitle || detected.name;
-  storeBarSub.textContent = t('storeBarSub') + ' · ' + detected.id.slice(0, 8) + '...';
-  storeBarManage.textContent = t('storeBarManage');
-
-  const existing = installedExtensions.find((e) => e.storeId === detected.id);
   storeBar.classList.remove('hidden');
+  const installed = extensionsCache.find((e) => e.storeId === storeId);
+  $('store-bar-title').textContent = installed ? installed.name : t('storeBarTitle');
+  $('store-bar-sub').textContent = installed ? `${storeId} · v${installed.version}` : `${t('storeBarSub')} (${storeId})`;
+  const statusEl = $('store-bar-status');
+  const manageBtn = $('store-bar-manage');
+  const installBtn = $('store-bar-install');
 
-  if (storeBarBusy) {
-    storeBarInstall.disabled = true;
-    storeBarInstall.textContent = t('storeBarInstalling');
-    return;
-  }
-
-  storeBarInstall.disabled = false;
-  if (existing) {
-    storeBarStatus.className = 'store-bar-status ok';
-    storeBarStatus.textContent = t('storeBarInstalled');
-    storeBarStatus.classList.remove('hidden');
-    storeBarManage.classList.remove('hidden');
-    storeBarInstall.className = 'btn-danger';
-    storeBarInstall.textContent = t('storeBarRemove');
-    storeBarInstall.onclick = async () => {
-      storeBarBusy = true;
-      updateStoreBar();
-      await window.desktopBrowser.removeExtension(existing.id);
-      await refreshExtensionsCache();
-      storeBarBusy = false;
-      storeBarStatus.classList.add('hidden');
-      showToast(t('remove'));
-      updateStoreBar();
-    };
+  if (installed) {
+    statusEl.textContent = t('storeBarInstalled');
+    statusEl.className = 'store-bar-status ok';
+    statusEl.classList.remove('hidden');
+    manageBtn.textContent = t('storeBarManage');
+    manageBtn.classList.remove('hidden');
+    installBtn.classList.add('hidden');
   } else {
-    storeBarManage.classList.add('hidden');
-    storeBarInstall.className = 'btn-primary';
-    storeBarInstall.textContent = t('storeBarInstall');
-    storeBarInstall.onclick = async () => {
-      storeBarBusy = true;
-      storeBarStatus.className = 'store-bar-status';
-      storeBarStatus.textContent = t('extDownloading');
-      storeBarStatus.classList.remove('hidden');
-      updateStoreBar();
-      const res = await window.desktopBrowser.installStoreExtension(detected.id);
-      storeBarBusy = false;
-      if (res && res.ok) {
-        await refreshExtensionsCache();
-        showToast((res.name || cleanTitle) + ' — ' + t('storeBarInstalled'));
-        storeBarStatus.className = 'store-bar-status ok';
-        storeBarStatus.textContent = t('storeBarInstalled');
-      } else {
-        storeBarStatus.className = 'store-bar-status err';
-        storeBarStatus.textContent = (res && res.error) || 'Installation failed.';
-        storeBarStatus.title = storeBarStatus.textContent;
-      }
-      updateStoreBar();
-    };
+    if (!storeInstalling) {
+      statusEl.classList.add('hidden');
+    }
+    manageBtn.classList.add('hidden');
+    installBtn.textContent = storeInstalling ? t('installing') : t('storeBarInstall');
+    installBtn.disabled = storeInstalling;
+    installBtn.classList.remove('hidden');
   }
 }
 
-storeBarManage.onclick = () => openHub('extensions');
-
-function getTabWebContentsId(tab) {
-  try {
-    return tab && tab.webview ? tab.webview.getWebContentsId() : null;
-  } catch {
-    return null;
+// ===== Tab Management (Lazy Webview + Internal Full-Page Views) =====
+function notifyActiveTabToExtensions() {
+  const active = getActiveTab();
+  if (active && active.webview && active.wcId && !appInfo.incognito) {
+    api.selectActiveTab(active.wcId);
   }
 }
 
-function notifyActiveTabToExtensions(tab) {
-  const wcId = getTabWebContentsId(tab);
-  if (wcId && window.desktopBrowser.selectActiveTab) {
-    window.desktopBrowser.selectActiveTab(wcId);
-  }
-}
-
-function createTab(initialUrl, { activate = true, onReady = null } = {}) {
-  const id = 'tab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-  const url = initialUrl || (config?.homeUrl || 'https://www.google.com');
+function attachWebviewToTab(tab, initialUrl, extRequestId = null) {
   const wv = document.createElement('webview');
+  wv.setAttribute('src', initialUrl);
   wv.setAttribute('allowpopups', '');
-  if (appInfo.partition) {
+  if (appInfo.incognito && appInfo.partition) {
     wv.setAttribute('partition', appInfo.partition);
   }
-  if (appInfo.userAgent) {
-    wv.setAttribute('useragent', appInfo.userAgent);
+  if (tab.id !== activeTabId) {
+    wv.classList.add('inactive');
   }
-  wv.src = url;
-  viewport.appendChild(wv);
+  tab.webview = wv;
+  tab.domReady = false;
 
-  const tab = { id, url, title: t('newTab'), webview: wv };
-  tabs.push(tab);
-
-  let readyNotified = false;
   wv.addEventListener('dom-ready', () => {
-    if (!readyNotified && typeof onReady === 'function') {
-      readyNotified = true;
-      const wcId = getTabWebContentsId(tab);
-      if (wcId) onReady(wcId);
+    tab.domReady = true;
+    try {
+      tab.wcId = wv.getWebContentsId();
+      wv.setZoomFactor((config.zoomPercent || 100) / 100);
+    } catch {}
+    if (extRequestId && tab.wcId) {
+      api.notifyExtTabCreated(extRequestId, tab.wcId);
+      extRequestId = null;
     }
-    if (tab.id === activeTabId) notifyActiveTabToExtensions(tab);
+    if (tab.id === activeTabId) notifyActiveTabToExtensions();
   });
+
   wv.addEventListener('page-title-updated', (e) => {
-    tab.title = e.title || tab.url;
-    renderTabs();
-    if (tab.url && e.title) {
-      window.desktopBrowser.updateHistoryTitle({ url: tab.url, title: e.title });
+    if (e.title) {
+      tab.title = e.title;
+      if (!isInternalUrl(tab.url) && !appInfo.incognito) {
+        api.updateHistoryTitle({ url: tab.url, title: e.title });
+      }
+      renderTabs();
     }
-    if (tab.id === activeTabId) updateStoreBar();
   });
+
   wv.addEventListener('did-navigate', (e) => {
     tab.url = e.url;
-    if (tab.id === activeTabId) {
-      omnibox.value = e.url;
-      updateStarState();
-      storeBarStatus.classList.add('hidden');
-      updateStoreBar();
-      notifyActiveTabToExtensions(tab);
+    if (!appInfo.incognito && /^https?:\/\//i.test(e.url)) {
+      api.addHistory({ title: tab.title, url: e.url });
     }
-    window.desktopBrowser.addHistory({ title: tab.title, url: e.url });
+    if (tab.id === activeTabId) syncChromeToActiveTab();
+    renderTabs();
   });
+
   wv.addEventListener('did-navigate-in-page', (e) => {
     if (e.isMainFrame) {
       tab.url = e.url;
-      if (tab.id === activeTabId) {
-        omnibox.value = e.url;
-        updateStarState();
-        storeBarStatus.classList.add('hidden');
-        updateStoreBar();
-        notifyActiveTabToExtensions(tab);
-      }
+      if (tab.id === activeTabId) syncChromeToActiveTab();
     }
   });
+
   wv.addEventListener('found-in-page', (e) => {
-    const r = e.result;
-    findCount.textContent = r.matches ? r.activeMatchOrdinal + '/' + r.matches : '0/0';
+    if (tab.id === activeTabId && e.result) {
+      findCount.textContent = e.result.matches > 0
+        ? `${e.result.activeMatchOrdinal}/${e.result.matches}`
+        : '0/0';
+    }
   });
 
+  wv.addEventListener('new-window', (e) => {
+    if (e.url) createTab(e.url, { activate: true });
+  });
+
+  viewport.appendChild(wv);
+}
+
+function createTab(url = 'browser://newtab', { activate = true, extRequestId = null } = {}) {
+  const finalUrl = normalizeUrlInput(url);
+  const route = parseInternalRoute(finalUrl);
+  const tab = {
+    id: 'tab-' + tabCounter++,
+    url: finalUrl,
+    title: route ? getInternalTitle(route) : finalUrl,
+    webview: null,
+    wcId: null,
+    domReady: false,
+  };
+  tabs.push(tab);
+
+  if (!route) {
+    attachWebviewToTab(tab, finalUrl, extRequestId);
+  }
+
   if (activate) {
-    switchTab(id);
+    activateTab(tab.id);
   } else {
-    wv.classList.add('inactive');
     renderTabs();
   }
   return tab;
 }
 
-function switchTab(id) {
+function activateTab(id) {
+  const tab = tabs.find((x) => x.id === id);
+  if (!tab) return;
+  hideTabPreview();
   activeTabId = id;
-  tabs.forEach((tab) => {
-    tab.webview.classList.toggle('inactive', tab.id !== id);
+  clearClockTimer();
+
+  tabs.forEach((item) => {
+    if (item.webview) {
+      item.webview.classList.toggle('inactive', item.id !== id);
+    }
   });
-  const active = getActiveTab();
-  if (active) {
-    omnibox.value = active.url;
-    try { active.webview.setZoomFactor(zoomPercent / 100); } catch {}
-    notifyActiveTabToExtensions(active);
-  }
+
+  syncChromeToActiveTab();
   renderTabs();
-  updateStarState();
-  storeBarStatus.classList.add('hidden');
-  updateStoreBar();
+  notifyActiveTabToExtensions();
 }
 
 function closeTab(id) {
-  if (tabs.length === 1) {
-    window.desktopBrowser.close();
+  hideTabPreview();
+  const idx = tabs.findIndex((x) => x.id === id);
+  if (idx === -1) return;
+  const tab = tabs[idx];
+  tabPreviewCache.delete(id);
+  if (tab.webview) {
+    tab.webview.remove();
+  }
+  tabs.splice(idx, 1);
+
+  if (tabs.length === 0) {
+    createTab('browser://newtab', { activate: true });
     return;
   }
-  const idx = tabs.findIndex((item) => item.id === id);
-  if (idx === -1) return;
-  const [removed] = tabs.splice(idx, 1);
-  removed.webview.remove();
   if (activeTabId === id) {
-    switchTab(tabs[Math.min(idx, tabs.length - 1)].id);
+    const next = tabs[Math.min(idx, tabs.length - 1)];
+    activateTab(next.id);
   } else {
     renderTabs();
   }
 }
 
-function navigateTo(raw) {
-  const value = String(raw || '').trim();
-  if (!value) return;
-  const isUrl = /^(https?:\/\/|localhost|\w+\.\w+)/i.test(value) && !value.includes(' ');
-  const engine = SEARCH_ENGINES[config?.searchEngine] || SEARCH_ENGINES.google;
-  const target = isUrl
-    ? (/^https?:\/\//i.test(value) ? value : 'https://' + value)
-    : (config?.searchQueryUrl || engine.url) + encodeURIComponent(value);
-  const wv = getActiveWebview();
-  if (wv) wv.loadURL(target);
-}
-
-function setZoom(next) {
-  zoomPercent = Math.min(250, Math.max(50, next));
-  document.getElementById('zoom-reset').textContent = zoomPercent + '%';
-  const wv = getActiveWebview();
-  if (wv) {
-    try { wv.setZoomFactor(zoomPercent / 100); } catch {}
+function navigateActiveTab(rawInput) {
+  const tab = getActiveTab();
+  if (!tab) {
+    createTab(rawInput, { activate: true });
+    return;
   }
-}
+  const target = normalizeUrlInput(rawInput);
+  const route = parseInternalRoute(target);
+  tab.url = target;
+  tabPreviewCache.delete(tab.id);
 
-function closeMenu() {
-  mainMenu.classList.add('hidden');
-  document.getElementById('btn-menu').classList.remove('active');
-}
-
-function makeToggleRow(titleText, descText, checked, onChange) {
-  const row = document.createElement('div');
-  row.className = 'setting-row';
-  const left = document.createElement('div');
-  const title = document.createElement('div');
-  title.className = 's-title';
-  title.textContent = titleText;
-  left.appendChild(title);
-  if (descText) {
-    const desc = document.createElement('div');
-    desc.className = 's-desc';
-    desc.textContent = descText;
-    left.appendChild(desc);
+  if (route) {
+    tab.title = getInternalTitle(route);
+    if (tab.webview) tab.webview.classList.add('inactive');
+    syncChromeToActiveTab();
+    renderTabs();
+    return;
   }
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'switch' + (checked ? ' on' : '');
-  btn.onclick = () => {
-    const next = !btn.classList.contains('on');
-    btn.classList.toggle('on', next);
-    onChange(next);
-  };
-  row.append(left, btn);
-  return row;
+
+  if (!tab.webview) {
+    attachWebviewToTab(tab, target);
+  } else {
+    tab.webview.classList.remove('inactive');
+    try { tab.webview.loadURL(target); } catch { tab.webview.setAttribute('src', target); }
+  }
+  tab.title = target;
+  syncChromeToActiveTab();
+  renderTabs();
 }
 
-function getHubItems() {
-  return [
-    { group: t('groupSettings'), id: 'appearance', label: t('navAppearance'), sub: t('subAppearance'), icon: ICONS.appearance },
-    { group: t('groupSettings'), id: 'search', label: t('navSearch'), sub: t('subSearch'), icon: ICONS.search },
-    { group: t('groupSettings'), id: 'privacy', label: t('navPrivacy'), sub: t('subPrivacy'), icon: ICONS.privacy },
-    { group: t('groupSettings'), id: 'performance', label: t('navPerformance'), sub: t('subPerformance'), icon: ICONS.performance },
-    { group: t('groupLibrary'), id: 'history', label: t('history'), sub: t('subHistory'), icon: ICONS.history },
-    { group: t('groupLibrary'), id: 'bookmarks', label: t('bookmarks'), sub: t('subBookmarks'), icon: ICONS.bookmarks, badge: bookmarks.length },
-    { group: t('groupLibrary'), id: 'downloads', label: t('downloads'), sub: t('subDownloads'), icon: ICONS.downloads },
-    { group: t('groupLibrary'), id: 'extensions', label: t('extensions'), sub: t('subExtensions'), icon: ICONS.extensions },
-    { group: t('groupLibrary'), id: 'about', label: t('navAbout'), sub: t('subAbout'), icon: ICONS.about },
-  ];
+function openInternalTab(route) {
+  const target = 'browser://' + route;
+  const existing = tabs.find((x) => parseInternalRoute(x.url) === route);
+  if (existing && route !== 'newtab') {
+    activateTab(existing.id);
+    return;
+  }
+  createTab(target, { activate: true });
 }
 
-function renderHubNav(filter = '') {
-  const q = filter.trim().toLowerCase();
-  const items = getHubItems().filter((i) => !q || i.label.toLowerCase().includes(q) || i.sub.toLowerCase().includes(q));
-  hubNav.innerHTML = '';
-  let lastGroup = '';
-  items.forEach((item) => {
-    if (item.group !== lastGroup) {
-      lastGroup = item.group;
-      const g = document.createElement('div');
-      g.className = 'hub-nav-group';
-      g.textContent = item.group;
-      hubNav.appendChild(g);
-    }
-    const btn = document.createElement('button');
-    btn.className = 'hub-nav-item' + (item.id === activeHubSection ? ' active' : '');
-    btn.innerHTML = item.icon + '<span>' + item.label + '</span>' + (item.badge ? '<span class="nav-badge">' + item.badge + '</span>' : '');
-    btn.onclick = () => openHub(item.id);
-    hubNav.appendChild(btn);
+function syncChromeToActiveTab() {
+  const tab = getActiveTab();
+  if (!tab) return;
+  const route = parseInternalRoute(tab.url);
+
+  if (document.activeElement !== omnibox) {
+    omnibox.value = route === 'newtab' ? '' : tab.url;
+  }
+
+  if (route) {
+    internalView.classList.remove('hidden');
+    tabs.forEach((item) => item.webview && item.webview.classList.add('inactive'));
+    renderInternalView(route);
+  } else {
+    clearClockTimer();
+    internalView.classList.add('hidden');
+    if (tab.webview) tab.webview.classList.remove('inactive');
+  }
+
+  updateStarIcon();
+  updateStoreBar();
+}
+
+function renderTabs() {
+  tabStrip.innerHTML = '';
+  tabs.forEach((tab) => {
+    const route = parseInternalRoute(tab.url);
+    const el = document.createElement('div');
+    el.className = 'tab-item' + (tab.id === activeTabId ? ' active' : '');
+    const label = route ? getInternalTitle(route) : (tab.title || tab.url);
+    el.innerHTML = `
+      <span class="tab-icon">${route ? getInternalIcon(route) : ICON_SVG.globe}</span>
+      <span class="tab-title">${esc(label)}</span>
+      <button class="tab-close" title="${esc(t('close'))}">${ICON_SVG.close}</button>
+    `;
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.tab-close')) return;
+      activateTab(tab.id);
+    });
+    el.querySelector('.tab-close').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTab(tab.id);
+    });
+    el.addEventListener('mouseenter', () => scheduleTabPreview(tab, el));
+    el.addEventListener('mouseleave', hideTabPreview);
+    el.addEventListener('mousedown', hideTabPreview);
+    tabStrip.appendChild(el);
   });
 }
 
-async function openHub(sectionId = 'appearance') {
-  closeMenu();
-  activeHubSection = sectionId;
-  const meta = getHubItems().find((i) => i.id === sectionId) || getHubItems()[0];
-  panelTitle.textContent = meta.label;
-  panelSubtitle.textContent = meta.sub;
-  renderHubNav(hubSearch.value);
-  panelBody.innerHTML = '';
-  panelModal.classList.remove('hidden');
+// ===== Live Tab Hover Preview Card =====
+function scheduleTabPreview(tab, el) {
+  clearTimeout(hoverPreviewTimer);
+  hoverPreviewTabId = tab.id;
+  hoverPreviewTimer = setTimeout(async () => {
+    if (hoverPreviewTabId !== tab.id) return;
+    const rect = el.getBoundingClientRect();
+    const width = 268;
+    const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
+    tabPreview.style.left = left + 'px';
+    tabPreview.style.top = rect.bottom + 4 + 'px';
 
-  if (sectionId === 'appearance') renderAppearance(panelBody);
-  else if (sectionId === 'search') renderSearch(panelBody);
-  else if (sectionId === 'privacy') await renderPrivacy(panelBody);
-  else if (sectionId === 'performance') renderPerformance(panelBody);
-  else if (sectionId === 'history') await renderHistory(panelBody);
-  else if (sectionId === 'bookmarks') renderBookmarks(panelBody);
-  else if (sectionId === 'downloads') await renderDownloads(panelBody);
-  else if (sectionId === 'extensions') await renderExtensions(panelBody);
-  else if (sectionId === 'about') renderAbout(panelBody);
-}
+    const route = parseInternalRoute(tab.url);
+    const shot = $('tab-preview-shot');
+    $('tab-preview-title').textContent = route ? getInternalTitle(route) : (tab.title || tab.url);
+    $('tab-preview-url').textContent = route === 'newtab' ? 'browser://newtab' : tab.url;
 
-function renderAppearance(root) {
-  // Language cards
-  const langSec = document.createElement('div');
-  langSec.className = 'section-block';
-  langSec.innerHTML = '<div class="section-label">' + t('language') + '</div>';
-  const langGrid = document.createElement('div');
-  langGrid.className = 'card-grid-2';
-  [
-    { id: 'en', title: 'English', desc: 'Default interface (LTR)' },
-    { id: 'ar', title: 'العربية', desc: 'دعم كامل من اليمين إلى اليسار (RTL)' },
-  ].forEach((opt) => {
-    const card = document.createElement('button');
-    card.className = 'choice-card' + ((config.language || 'en') === opt.id ? ' active' : '');
-    card.innerHTML = '<div class="c-title">' + opt.title + '</div><div class="c-desc">' + opt.desc + '</div>';
-    card.onclick = async () => { await saveConfigPatch({ language: opt.id }); openHub('appearance'); };
-    langGrid.appendChild(card);
-  });
-  langSec.appendChild(langGrid);
-
-  // Theme cards
-  const themeSec = document.createElement('div');
-  themeSec.className = 'section-block';
-  themeSec.innerHTML = '<div class="section-label">' + t('theme') + '</div>';
-  const themeGrid = document.createElement('div');
-  themeGrid.className = 'card-grid-2';
-  [
-    { id: 'light', title: t('light'), desc: t('lightDesc') },
-    { id: 'dark', title: t('dark'), desc: t('darkDesc') },
-  ].forEach((opt) => {
-    const card = document.createElement('button');
-    card.className = 'choice-card' + ((config.theme || 'light') === opt.id ? ' active' : '');
-    card.innerHTML = '<div class="c-title">' + opt.title + '</div><div class="c-desc">' + opt.desc + '</div>';
-    card.onclick = async () => { await saveConfigPatch({ theme: opt.id }); openHub('appearance'); };
-    themeGrid.appendChild(card);
-  });
-  themeSec.appendChild(themeGrid);
-
-  // Accent swatches
-  const accSec = document.createElement('div');
-  accSec.className = 'section-block';
-  accSec.innerHTML = '<div class="section-label">' + t('accent') + '</div>';
-  const swatches = document.createElement('div');
-  swatches.className = 'swatches';
-  ACCENT_PRESETS.forEach((p) => {
-    const pill = document.createElement('button');
-    pill.className = 'swatch-pill' + ((config.accentColor || '#2563eb').toLowerCase() === p.hex ? ' active' : '');
-    pill.innerHTML = '<span class="swatch-dot" style="background:' + p.hex + '"></span><span>' + (config.language === 'ar' ? p.ar : p.en) + '</span>';
-    pill.onclick = async () => { await saveConfigPatch({ accentColor: p.hex }); openHub('appearance'); };
-    swatches.appendChild(pill);
-  });
-  accSec.appendChild(swatches);
-
-  // Toggles group
-  const group = document.createElement('div');
-  group.className = 'setting-group';
-  group.appendChild(makeToggleRow(t('showBookmarksBar'), t('showBookmarksBarDesc'), config.showBookmarksBar !== false, (v) => saveConfigPatch({ showBookmarksBar: v })));
-  group.appendChild(makeToggleRow(t('compactMode'), t('compactModeDesc'), Boolean(config.compactMode), (v) => saveConfigPatch({ compactMode: v })));
-
-  const zoomRow = document.createElement('div');
-  zoomRow.className = 'setting-row';
-  const zoomLeft = document.createElement('div');
-  zoomLeft.innerHTML = '<div class="s-title">' + t('defaultZoom') + '</div>';
-  const zoomRight = document.createElement('div');
-  zoomRight.className = 'inline-row';
-  const range = document.createElement('input');
-  range.type = 'range';
-  range.min = 50;
-  range.max = 200;
-  range.step = 10;
-  range.value = zoomPercent;
-  const valSpan = document.createElement('span');
-  valSpan.className = 'status-pill';
-  valSpan.textContent = zoomPercent + '%';
-  range.oninput = () => {
-    setZoom(Number(range.value));
-    valSpan.textContent = zoomPercent + '%';
-  };
-  zoomRight.append(range, valSpan);
-  zoomRow.append(zoomLeft, zoomRight);
-  group.appendChild(zoomRow);
-
-  root.append(langSec, themeSec, accSec, group);
-}
-
-function renderSearch(root) {
-  const sec = document.createElement('div');
-  sec.className = 'section-block';
-  sec.innerHTML = '<div class="section-label">' + t('searchEngine') + '</div>';
-  const grid = document.createElement('div');
-  grid.className = 'card-grid-2';
-  Object.entries(SEARCH_ENGINES).forEach(([key, eng]) => {
-    const card = document.createElement('button');
-    card.className = 'choice-card' + (config.searchEngine === key ? ' active' : '');
-    card.innerHTML = '<div class="c-title">' + eng.label + '</div><div class="c-desc">' + eng.domain + '</div>';
-    card.onclick = async () => {
-      await saveConfigPatch({ searchEngine: key, searchQueryUrl: eng.url });
-      openHub('search');
-    };
-    grid.appendChild(card);
-  });
-  sec.appendChild(grid);
-
-  const homeSec = document.createElement('div');
-  homeSec.className = 'section-block';
-  homeSec.innerHTML = '<div class="section-label">' + t('homeUrl') + '</div>';
-  const row = document.createElement('div');
-  row.className = 'inline-row';
-  const input = document.createElement('input');
-  input.className = 'field-input';
-  input.value = config.homeUrl || 'https://www.google.com';
-  const btn = document.createElement('button');
-  btn.className = 'btn-primary';
-  btn.textContent = t('save');
-  btn.onclick = async () => {
-    await saveConfigPatch({ homeUrl: input.value.trim() || 'https://www.google.com' });
-    showToast(t('saved'));
-  };
-  row.append(input, btn);
-  homeSec.appendChild(row);
-
-  root.append(sec, homeSec);
-}
-
-async function renderPrivacy(root) {
-  const blocked = await window.desktopBrowser.getBlockedCount();
-  const hist = await window.desktopBrowser.getHistory();
-  const dls = await window.desktopBrowser.getDownloads();
-
-  const stats = document.createElement('div');
-  stats.className = 'stat-row';
-  stats.innerHTML =
-    '<div class="stat-box"><div class="k">' + t('blocked') + '</div><div class="v">' + blocked + '</div></div>' +
-    '<div class="stat-box"><div class="k">' + t('history') + '</div><div class="v">' + hist.length + '</div></div>' +
-    '<div class="stat-box"><div class="k">' + t('downloads') + '</div><div class="v">' + dls.length + '</div></div>';
-
-  const group = document.createElement('div');
-  group.className = 'setting-group';
-  group.appendChild(makeToggleRow(t('adBlocker'), t('adBlockerDesc'), Boolean(config.privacy?.adBlockerEnabled), (v) => saveConfigPatch({ privacy: { adBlockerEnabled: v } })));
-  group.appendChild(makeToggleRow(t('doNotTrack'), t('doNotTrackDesc'), Boolean(config.privacy?.doNotTrack), (v) => saveConfigPatch({ privacy: { doNotTrack: v } })));
-  group.appendChild(makeToggleRow(t('httpsOnly'), t('httpsOnlyDesc'), config.privacy?.httpsOnly !== false, (v) => saveConfigPatch({ privacy: { httpsOnly: v } })));
-
-  const clearSec = document.createElement('div');
-  clearSec.className = 'setting-group';
-  const opts = { history: true, downloads: true, cookies: false, cache: true };
-  clearSec.appendChild(makeToggleRow(t('history'), '', opts.history, (v) => { opts.history = v; }));
-  clearSec.appendChild(makeToggleRow(t('downloads'), '', opts.downloads, (v) => { opts.downloads = v; }));
-  clearSec.appendChild(makeToggleRow('Cache & Cookies', '', opts.cache, (v) => { opts.cache = v; opts.cookies = v; }));
-  const actRow = document.createElement('div');
-  actRow.className = 'setting-row';
-  const clearBtn = document.createElement('button');
-  clearBtn.className = 'btn-primary';
-  clearBtn.style.background = 'var(--danger)';
-  clearBtn.textContent = t('clearSelected');
-  clearBtn.onclick = async () => {
-    await window.desktopBrowser.clearBrowsingData(opts);
-    showToast(t('cleared'));
-    openHub('privacy');
-  };
-  actRow.innerHTML = '<div class="s-title">' + t('deleteData') + '</div>';
-  actRow.appendChild(clearBtn);
-  clearSec.appendChild(actRow);
-
-  root.append(stats, group, clearSec);
-}
-
-function renderPerformance(root) {
-  const group = document.createElement('div');
-  group.className = 'setting-group';
-  group.appendChild(makeToggleRow(t('hwAccel'), t('hwAccelDesc'), config.performance?.hardwareAcceleration !== false, (v) => saveConfigPatch({ performance: { hardwareAcceleration: v } })));
-  group.appendChild(makeToggleRow(t('smoothScroll'), t('smoothScrollDesc'), config.performance?.smoothScrolling !== false, (v) => saveConfigPatch({ performance: { smoothScrolling: v } })));
-  root.appendChild(group);
-}
-
-async function renderHistory(root) {
-  let list = await window.desktopBrowser.getHistory();
-  const top = document.createElement('div');
-  top.className = 'inline-row';
-  const search = document.createElement('input');
-  search.className = 'field-input';
-  search.placeholder = t('searchPh');
-  const clearBtn = document.createElement('button');
-  clearBtn.className = 'btn-secondary';
-  clearBtn.textContent = t('clearAll');
-  clearBtn.onclick = async () => {
-    await window.desktopBrowser.clearHistory();
-    showToast(t('cleared'));
-    openHub('history');
-  };
-  top.append(search, clearBtn);
-
-  const container = document.createElement('div');
-  container.className = 'section-block';
-
-  const draw = (items) => {
-    container.innerHTML = '';
-    if (!items.length) {
-      container.innerHTML = '<div class="status-line">' + t('emptyList') + '</div>';
+    if (route === 'newtab') {
+      const wp = WALLPAPERS[config.wallpaper] || WALLPAPERS.alpine;
+      const clk = formatClock();
+      const bgStyle = wp.file ? `background-image:url('${wp.file}')` : 'background:linear-gradient(135deg,#334155,#0f172a)';
+      shot.innerHTML = `<div class="tab-preview-wp" style="${bgStyle}"><div class="tp-clock">${clk.time}</div><div class="tp-label">${esc(config.language === 'ar' ? wp.nameAr : wp.nameEn)}</div></div>`;
+      tabPreview.classList.remove('hidden');
       return;
     }
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const groups = [
-      { title: t('today'), rows: items.filter((i) => i.visitedAt >= todayStart.getTime()) },
-      { title: t('earlier'), rows: items.filter((i) => i.visitedAt < todayStart.getTime()) },
-    ];
-    groups.forEach((g) => {
-      if (!g.rows.length) return;
-      const lbl = document.createElement('div');
-      lbl.className = 'section-label';
-      lbl.textContent = g.title;
-      container.appendChild(lbl);
-      g.rows.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'list-item';
-        const icon = document.createElement('div');
-        icon.className = 'item-icon';
-        icon.textContent = getDomainLetter(item.url);
-        const meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.style.cursor = 'pointer';
-        meta.onclick = () => { navigateTo(item.url); panelModal.classList.add('hidden'); };
-        meta.innerHTML = '<div class="title"></div><div class="sub"></div>';
-        meta.querySelector('.title').textContent = item.title;
-        meta.querySelector('.sub').textContent = item.url;
-        const time = document.createElement('span');
-        time.className = 'item-time';
-        time.textContent = formatTime(item.visitedAt);
-        const nt = document.createElement('button');
-        nt.className = 'btn-secondary';
-        nt.style.height = '28px';
-        nt.textContent = t('openNewTab');
-        nt.onclick = () => { createTab(item.url); panelModal.classList.add('hidden'); };
-        const del = document.createElement('button');
-        del.className = 'btn-danger';
-        del.textContent = t('remove');
-        del.onclick = async () => {
-          list = await window.desktopBrowser.removeHistory(item.id);
-          draw(list);
-        };
-        row.append(icon, meta, time, nt, del);
-        container.appendChild(row);
-      });
-    });
-  };
-  search.oninput = () => {
-    const q = search.value.toLowerCase();
-    draw(list.filter((i) => i.title.toLowerCase().includes(q) || i.url.toLowerCase().includes(q)));
-  };
-  draw(list);
-  root.append(top, container);
-}
 
-function renderBookmarks(root) {
-  const addRow = document.createElement('div');
-  addRow.className = 'inline-row';
-  const titleIn = document.createElement('input');
-  titleIn.className = 'field-input';
-  titleIn.placeholder = config.language === 'ar' ? 'اسم الموقع' : 'Site title';
-  const urlIn = document.createElement('input');
-  urlIn.className = 'field-input';
-  urlIn.placeholder = 'https://example.com';
-  const addBtn = document.createElement('button');
-  addBtn.className = 'btn-primary';
-  addBtn.textContent = t('add');
-  addBtn.onclick = async () => {
-    if (!urlIn.value.trim()) return;
-    const normalized = /^https?:\/\//i.test(urlIn.value.trim()) ? urlIn.value.trim() : 'https://' + urlIn.value.trim();
-    bookmarks.unshift({ id: 'bm-' + Date.now(), title: titleIn.value.trim() || normalized, url: normalized });
-    await window.desktopBrowser.saveBookmarks(bookmarks);
-    renderBookmarksBar();
-    updateStarState();
-    openHub('bookmarks');
-  };
-  addRow.append(titleIn, urlIn, addBtn);
-  root.appendChild(addRow);
-
-  if (!bookmarks.length) {
-    root.innerHTML += '<div class="status-line">' + t('emptyList') + '</div>';
-    return;
-  }
-  const grid = document.createElement('div');
-  grid.className = 'card-grid-2';
-  bookmarks.forEach((bm) => {
-    const card = document.createElement('div');
-    card.className = 'bm-card';
-    const top = document.createElement('div');
-    top.className = 'bm-card-top';
-    top.innerHTML = '<div class="item-icon">' + getDomainLetter(bm.url) + '</div><div class="meta"><div class="title"></div><div class="sub"></div></div>';
-    top.querySelector('.title').textContent = bm.title;
-    top.querySelector('.sub').textContent = bm.url;
-    const actions = document.createElement('div');
-    actions.className = 'bm-card-actions';
-    const openBtn = document.createElement('button');
-    openBtn.className = 'btn-secondary';
-    openBtn.style.height = '28px';
-    openBtn.textContent = t('open');
-    openBtn.onclick = () => { navigateTo(bm.url); panelModal.classList.add('hidden'); };
-    const delBtn = document.createElement('button');
-    delBtn.className = 'btn-danger';
-    delBtn.textContent = t('remove');
-    delBtn.onclick = async () => {
-      bookmarks = bookmarks.filter((x) => x.id !== bm.id);
-      await window.desktopBrowser.saveBookmarks(bookmarks);
-      renderBookmarksBar();
-      updateStarState();
-      openHub('bookmarks');
-    };
-    actions.append(openBtn, delBtn);
-    card.append(top, actions);
-    grid.appendChild(card);
-  });
-  root.appendChild(grid);
-}
-
-async function renderDownloads(root) {
-  const list = await window.desktopBrowser.getDownloads();
-  const top = document.createElement('div');
-  top.className = 'inline-row';
-  top.style.justifyContent = 'flex-end';
-  const clearBtn = document.createElement('button');
-  clearBtn.className = 'btn-secondary';
-  clearBtn.textContent = t('clearAll');
-  clearBtn.onclick = async () => {
-    await window.desktopBrowser.clearDownloads();
-    openHub('downloads');
-  };
-  top.appendChild(clearBtn);
-  root.appendChild(top);
-
-  if (!list.length) {
-    const empty = document.createElement('div');
-    empty.className = 'status-line';
-    empty.textContent = t('emptyList');
-    root.appendChild(empty);
-    return;
-  }
-  list.forEach((dl) => {
-    const row = document.createElement('div');
-    row.className = 'list-item';
-    const icon = document.createElement('div');
-    icon.className = 'item-icon';
-    icon.innerHTML = ICONS.downloads;
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.innerHTML = '<div class="title"></div><div class="sub"></div>';
-    meta.querySelector('.title').textContent = dl.fileName;
-    meta.querySelector('.sub').textContent = (dl.totalBytes ? Math.round(dl.totalBytes / 1024) + ' KB · ' : '') + dl.url;
-    const pill = document.createElement('span');
-    pill.className = 'status-pill';
-    pill.textContent = dl.status;
-    row.append(icon, meta, pill);
-    if (dl.savePath) {
-      const show = document.createElement('button');
-      show.className = 'btn-secondary';
-      show.style.height = '28px';
-      show.textContent = t('showFolder');
-      show.onclick = () => window.desktopBrowser.showDownload(dl.savePath);
-      row.appendChild(show);
+    if (route) {
+      shot.innerHTML = `<div class="tab-preview-mini">${getInternalIcon(route)}<span>${esc(getInternalTitle(route))}</span></div>`;
+      tabPreview.classList.remove('hidden');
+      return;
     }
-    root.appendChild(row);
-  });
-}
 
-async function renderExtensions(root) {
-  const items = await window.desktopBrowser.listExtensions();
-
-  // Prominent Chrome Web Store Hero Card
-  const hero = document.createElement('div');
-  hero.className = 'store-hero';
-  const heroInfo = document.createElement('div');
-  heroInfo.className = 'store-hero-info';
-  heroInfo.innerHTML = '<h3>' + t('extStoreTitle') + '</h3><p>' + t('extStoreDesc') + '</p>';
-  const storeBtn = document.createElement('button');
-  storeBtn.className = 'btn-primary';
-  storeBtn.innerHTML = ICONS.store + '<span>' + t('extStoreBtn') + '</span>';
-  storeBtn.onclick = () => {
-    createTab(CHROME_STORE_URL);
-    panelModal.classList.add('hidden');
-  };
-  hero.append(heroInfo, storeBtn);
-
-  // URL/ID Installer
-  const installRow = document.createElement('div');
-  installRow.className = 'inline-row';
-  const urlInput = document.createElement('input');
-  urlInput.className = 'field-input';
-  urlInput.placeholder = t('extUrlPh');
-  const installBtn = document.createElement('button');
-  installBtn.className = 'btn-primary';
-  installBtn.textContent = t('extInstall');
-  const folderBtn = document.createElement('button');
-  folderBtn.className = 'btn-secondary';
-  folderBtn.textContent = t('extFolder');
-  installRow.append(urlInput, installBtn, folderBtn);
-
-  const status = document.createElement('div');
-  status.className = 'status-line';
-
-  folderBtn.onclick = async () => {
-    const res = await window.desktopBrowser.loadExtension();
-    if (res.ok) { await refreshExtensionsCache(); updateStoreBar(); showToast(res.name); openHub('extensions'); }
-    else if (res.error) status.textContent = res.error;
-  };
-  installBtn.onclick = async () => {
-    if (!urlInput.value.trim()) return;
-    status.textContent = t('extDownloading');
-    const res = await window.desktopBrowser.installStoreExtension(urlInput.value.trim());
-    if (res.ok) { await refreshExtensionsCache(); updateStoreBar(); showToast(res.name); openHub('extensions'); }
-    else status.textContent = res.error || 'Failed.';
-  };
-
-  root.append(hero, installRow, status);
-
-  if (!items.length) {
-    const empty = document.createElement('div');
-    empty.className = 'status-line';
-    empty.textContent = t('emptyList');
-    root.appendChild(empty);
-    return;
-  }
-
-  const tip = document.createElement('div');
-  tip.className = 'ext-note';
-  tip.textContent = t('extToolbarTip');
-  root.appendChild(tip);
-
-  const grid = document.createElement('div');
-  grid.className = 'card-grid-2';
-  items.forEach((ext) => {
-    const card = document.createElement('div');
-    card.className = 'bm-card';
-    const top = document.createElement('div');
-    top.className = 'bm-card-top';
-    const iconBox = document.createElement('div');
-    iconBox.className = 'item-icon';
-    if (ext.iconDataUrl) {
-      const img = document.createElement('img');
-      img.className = 'ext-icon-img';
-      img.src = ext.iconDataUrl;
-      img.alt = ext.name;
-      iconBox.appendChild(img);
+    const cached = tabPreviewCache.get(tab.id);
+    if (cached) {
+      shot.innerHTML = `<img src="${cached}" alt="" />`;
     } else {
-      iconBox.innerHTML = ICONS.extensions;
+      shot.innerHTML = `<div class="tab-preview-mini">${ICON_SVG.globe}<span>${esc(tab.title || 'Web Page')}</span></div>`;
     }
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.innerHTML = '<div class="title"></div><div class="sub">v' + ext.version + '</div>';
-    meta.querySelector('.title').textContent = ext.name;
-    top.append(iconBox, meta);
-    card.appendChild(top);
+    tabPreview.classList.remove('hidden');
 
-    if (ext.description) {
-      const desc = document.createElement('div');
-      desc.className = 'ext-desc';
-      desc.textContent = ext.description;
-      card.appendChild(desc);
+    if (tab.wcId) {
+      const dataUrl = await api.captureTabPreview(tab.wcId);
+      if (dataUrl) {
+        tabPreviewCache.set(tab.id, dataUrl);
+        if (hoverPreviewTabId === tab.id && !tabPreview.classList.contains('hidden')) {
+          shot.innerHTML = `<img src="${dataUrl}" alt="" />`;
+        }
+      }
     }
-
-    const actions = document.createElement('div');
-    actions.className = 'bm-card-actions';
-
-    if (ext.hasPopup) {
-      const openBtn = document.createElement('button');
-      openBtn.className = 'btn-primary';
-      openBtn.style.height = '30px';
-      openBtn.textContent = t('extOpen');
-      openBtn.onclick = async () => {
-        const res = await window.desktopBrowser.openExtensionPopup(ext.id);
-        if (res && !res.ok && res.error) showToast(res.error);
-      };
-      actions.appendChild(openBtn);
-    }
-
-    if (ext.hasOptions) {
-      const optBtn = document.createElement('button');
-      optBtn.className = 'btn-secondary';
-      optBtn.style.height = '30px';
-      optBtn.textContent = t('extSettings');
-      optBtn.onclick = async () => {
-        const res = await window.desktopBrowser.openExtensionOptions(ext.id);
-        if (res && !res.ok && res.error) showToast(res.error);
-      };
-      actions.appendChild(optBtn);
-    }
-
-    const del = document.createElement('button');
-    del.className = 'btn-danger';
-    del.textContent = t('remove');
-    del.onclick = async () => {
-      await window.desktopBrowser.removeExtension(ext.id);
-      await refreshExtensionsCache();
-      updateStoreBar();
-      openHub('extensions');
-    };
-    actions.appendChild(del);
-    card.appendChild(actions);
-    grid.appendChild(card);
-  });
-  root.appendChild(grid);
+  }, 180);
 }
 
-function renderAbout(root) {
-  const grid = document.createElement('div');
-  grid.className = 'about-grid';
-  grid.innerHTML =
-    '<div class="about-box"><div class="k">' + t('version') + '</div><div class="v">v' + appInfo.version + '</div></div>' +
-    '<div class="about-box"><div class="k">' + t('build') + '</div><div class="v">Build ' + appInfo.build + '</div></div>' +
-    '<div class="about-box"><div class="k">Chromium</div><div class="v">' + (appInfo.chromium || '-') + '</div></div>' +
-    '<div class="about-box"><div class="k">Electron</div><div class="v">' + (appInfo.electron || '-') + '</div></div>';
-  root.appendChild(grid);
-
-  const label = document.createElement('div');
-  label.className = 'section-label';
-  label.textContent = t('shortcutsTitle');
-  root.appendChild(label);
-
-  const group = document.createElement('div');
-  group.className = 'setting-group';
-  [
-    ['New Tab', 'Ctrl+T'],
-    ['Close Tab', 'Ctrl+W'],
-    ['New Window / Incognito', 'Ctrl+N / Ctrl+Shift+N'],
-    ['Focus Address Bar', 'Ctrl+L'],
-    ['History / Downloads / Bookmarks', 'Ctrl+H / J / B'],
-    ['Extensions Manager', 'Ctrl+Shift+E'],
-    ['Find / Print / Save HTML', 'Ctrl+F / Ctrl+P / Ctrl+S'],
-    ['Fullscreen / DevTools', 'F11 / F12'],
-    ['Settings / Exit', 'Ctrl+, / Ctrl+Shift+Q'],
-  ].forEach(([k, v]) => {
-    const r = document.createElement('div');
-    r.className = 'setting-row';
-    r.innerHTML = '<span class="s-title">' + k + '</span><kbd style="font-family:monospace;font-size:11px;color:var(--muted)">' + v + '</kbd>';
-    group.appendChild(r);
-  });
-  root.appendChild(group);
+function hideTabPreview() {
+  clearTimeout(hoverPreviewTimer);
+  hoverPreviewTabId = null;
+  tabPreview.classList.add('hidden');
 }
 
-async function handleAction(action) {
-  closeMenu();
-  const wv = getActiveWebview();
-  if (action === 'new-tab') createTab();
-  else if (action === 'new-window') window.desktopBrowser.newWindow();
-  else if (action === 'incognito') window.desktopBrowser.newIncognito();
-  else if (action === 'history') openHub('history');
-  else if (action === 'downloads') openHub('downloads');
-  else if (action === 'bookmarks') openHub('bookmarks');
-  else if (action === 'extensions') openHub('extensions');
-  else if (action === 'clear-data') openHub('privacy');
-  else if (action === 'save-screenshot') {
-    const res = await window.desktopBrowser.saveScreenshot();
-    if (res.ok) showToast(t('saved'));
-  } else if (action === 'save-pdf') {
-    const res = await window.desktopBrowser.savePdf();
-    if (res.ok) showToast(t('saved'));
-  } else if (action === 'save-html') {
-    const res = await window.desktopBrowser.saveHtml();
-    if (res.ok) showToast(t('saved'));
-  } else if (action === 'find') {
-    findBar.classList.remove('hidden');
-    findInput.focus();
-    findInput.select();
-  } else if (action === 'print') {
-    if (wv) wv.print();
-  } else if (action === 'devtools') {
-    if (wv) wv.openDevTools();
-  } else if (action === 'translate') {
-    const tab = getActiveTab();
-    if (tab && tab.url.startsWith('http')) {
-      const lang = config?.language === 'ar' ? 'ar' : 'en';
-      createTab('https://translate.google.com/translate?sl=auto&tl=' + lang + '&u=' + encodeURIComponent(tab.url));
-    }
-  } else if (action === 'custom-ui') openHub('appearance');
-  else if (action === 'settings') openHub('appearance');
-  else if (action === 'help') openHub('about');
-  else if (action === 'exit') window.desktopBrowser.quitApp();
+// ===== Internal Full-Page Views =====
+function clearClockTimer() {
+  if (ntpClockTimer) {
+    clearInterval(ntpClockTimer);
+    ntpClockTimer = null;
+  }
 }
 
-// Event Wiring
-document.getElementById('btn-min').onclick = () => window.desktopBrowser.minimize();
-document.getElementById('btn-max').onclick = () => window.desktopBrowser.maximize();
-document.getElementById('btn-close').onclick = () => window.desktopBrowser.close();
-document.getElementById('btn-new-tab').onclick = () => createTab();
-document.getElementById('btn-back').onclick = () => getActiveWebview()?.goBack();
-document.getElementById('btn-forward').onclick = () => getActiveWebview()?.goForward();
-document.getElementById('btn-reload').onclick = () => getActiveWebview()?.reload();
-document.getElementById('btn-home').onclick = () => navigateTo(config?.homeUrl || 'https://www.google.com');
-document.getElementById('btn-tb-downloads').onclick = () => openHub('downloads');
-document.getElementById('btn-tb-ext').onclick = () => openHub('extensions');
-
-document.getElementById('btn-shield').onclick = async () => {
-  await saveConfigPatch({ privacy: { adBlockerEnabled: !config.privacy.adBlockerEnabled } });
-  showToast(config.privacy.adBlockerEnabled ? t('shieldOn') : t('shieldOff'));
-};
-document.getElementById('menu-shield-toggle').onclick = () => document.getElementById('btn-shield').click();
-
-document.getElementById('btn-star').onclick = async () => {
-  const tab = getActiveTab();
-  if (!tab || !tab.url) return;
-  const exists = bookmarks.some((b) => b.url === tab.url);
-  if (exists) {
-    bookmarks = bookmarks.filter((b) => b.url !== tab.url);
-    showToast(t('bmRemoved'));
-  } else {
-    bookmarks.unshift({ id: 'bm-' + Date.now(), title: tab.title || tab.url, url: tab.url });
-    showToast(t('bmAdded'));
+function renderInternalView(route) {
+  clearClockTimer();
+  switch (route) {
+    case 'newtab': renderNewTabPage(); break;
+    case 'settings': renderSettingsPage(); break;
+    case 'extensions': renderExtensionsPage(); break;
+    case 'downloads': renderDownloadsPage(); break;
+    case 'history': renderHistoryPage(); break;
+    case 'bookmarks': renderBookmarksPage(); break;
+    default: renderNewTabPage();
   }
-  await window.desktopBrowser.saveBookmarks(bookmarks);
-  renderBookmarksBar();
-  updateStarState();
-};
+}
 
-document.getElementById('btn-menu').onclick = (e) => {
-  e.stopPropagation();
-  const isHidden = mainMenu.classList.contains('hidden');
-  mainMenu.classList.toggle('hidden', !isHidden);
-  document.getElementById('btn-menu').classList.toggle('active', isHidden);
-};
+// ----- 1. Alpine Dusk Start Page -----
+function getShortcutIcon(url) {
+  const r = parseInternalRoute(url);
+  if (r) return getInternalIcon(r);
+  const host = url.replace(/^https?:\/\/(www\.)?/i, '');
+  const letter = (host[0] || 'G').toUpperCase();
+  return `<span>${esc(letter)}</span>`;
+}
 
-mainMenu.querySelectorAll('[data-action]').forEach((btn) => {
-  btn.addEventListener('click', () => handleAction(btn.getAttribute('data-action')));
-});
+function renderNewTabPage() {
+  const wp = WALLPAPERS[config.wallpaper] || WALLPAPERS.alpine;
+  const clk = formatClock();
+  const shortcuts = Array.isArray(config.shortcuts) && config.shortcuts.length > 0
+    ? config.shortcuts
+    : DEFAULT_SHORTCUTS;
+  const wpLabel = config.language === 'ar' ? wp.nameAr : wp.nameEn;
 
-document.getElementById('zoom-out').onclick = () => setZoom(zoomPercent - 10);
-document.getElementById('zoom-in').onclick = () => setZoom(zoomPercent + 10);
-document.getElementById('zoom-reset').onclick = () => setZoom(100);
-document.getElementById('btn-fullscreen').onclick = () => {
-  closeMenu();
-  window.desktopBrowser.toggleFullscreen();
-};
+  internalView.innerHTML = `
+    <div class="ntp ${wp.id === 'minimal' ? 'wp-minimal' : ''}" id="ntp-root" ${wp.file ? `style="background-image:url('${wp.file}')"` : ''}>
+      <div class="ntp-top">
+        <div class="ntp-brand">${esc(config.browserName)} · ${esc(t('editionLabel'))}</div>
+        <div class="ntp-top-actions">
+          <button class="ntp-pill-btn" id="ntp-btn-customize">${ICON_SVG.sliders}<span>${esc(t('customize'))}</span></button>
+        </div>
+      </div>
 
-hubSearch.addEventListener('input', () => renderHubNav(hubSearch.value));
+      <div class="ntp-center">
+        <div class="ntp-clock-wrap">
+          <div class="ntp-clock" id="ntp-clock">${clk.time}</div>
+          <div class="ntp-date" id="ntp-date">${esc(clk.date)}</div>
+        </div>
 
-document.getElementById('panel-close').onclick = () => panelModal.classList.add('hidden');
-panelModal.addEventListener('click', (e) => {
-  if (e.target === panelModal) panelModal.classList.add('hidden');
-});
+        <form class="ntp-search" id="ntp-search-form">
+          ${ICON_SVG.search}
+          <input id="ntp-search-input" type="text" placeholder="${esc(t('ntpSearchPlaceholder'))}" autocomplete="off" />
+          <button type="submit">${esc(t('searchBtn'))}</button>
+        </form>
 
-document.addEventListener('click', (e) => {
-  if (!mainMenu.classList.contains('hidden') && !mainMenu.contains(e.target) && !e.target.closest('#btn-menu')) {
-    closeMenu();
-  }
-});
+        <div class="ntp-shortcuts">
+          ${shortcuts.map((sc) => `
+            <div class="ntp-tile" data-url="${esc(sc.url)}">
+              <button class="ntp-tile-del" data-del="${esc(sc.id)}" title="${esc(t('remove'))}">×</button>
+              <div class="ntp-tile-box">${getShortcutIcon(sc.url)}</div>
+              <div class="ntp-tile-label">${esc(sc.title)}</div>
+            </div>
+          `).join('')}
+          <button class="ntp-tile" id="ntp-add-shortcut-btn" type="button">
+            <div class="ntp-tile-box dashed">${ICON_SVG.plus}</div>
+            <div class="ntp-tile-label">${esc(t('addShortcut'))}</div>
+          </button>
+        </div>
 
-omnibox.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') navigateTo(omnibox.value);
-});
+        ${showAddShortcutForm ? `
+          <form class="ntp-add-card" id="ntp-add-form">
+            <input class="field-input" id="ntp-sc-title" placeholder="${esc(t('shortcutTitle'))}" required />
+            <input class="field-input" id="ntp-sc-url" placeholder="${esc(t('shortcutUrl'))}" required />
+            <div class="inline-row">
+              <button class="btn-primary" type="submit">${esc(t('add'))}</button>
+              <button class="btn-secondary" type="button" id="ntp-sc-cancel">${esc(t('cancel'))}</button>
+            </div>
+          </form>
+        ` : ''}
+      </div>
 
-findInput.addEventListener('input', () => {
-  const q = findInput.value;
-  const wv = getActiveWebview();
-  if (!wv) return;
-  if (q) wv.findInPage(q);
-  else {
-    wv.stopFindInPage('clearSelection');
-    findCount.textContent = '';
-  }
-});
-document.getElementById('find-next').onclick = () => findInput.value && getActiveWebview()?.findInPage(findInput.value, { forward: true, findNext: true });
-document.getElementById('find-prev').onclick = () => findInput.value && getActiveWebview()?.findInPage(findInput.value, { forward: false, findNext: true });
-document.getElementById('find-close').onclick = () => {
-  findBar.classList.add('hidden');
-  getActiveWebview()?.stopFindInPage('clearSelection');
-};
+      <div class="ntp-bottom">
+        <div class="ntp-links">
+          <button data-nav="browser://settings">${esc(t('settings'))}</button>
+          <span>·</span>
+          <button data-nav="browser://extensions">${esc(t('extensions'))}</button>
+          <span>·</span>
+          <button data-nav="browser://history">${esc(t('history'))}</button>
+          <span>·</span>
+          <button data-nav="browser://downloads">${esc(t('downloads'))}</button>
+        </div>
+        <button class="ntp-pill-btn" id="ntp-wp-cycle">${ICON_SVG.image}<span>${esc(wpLabel)}</span></button>
+      </div>
+    </div>
+  `;
 
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closeMenu();
-    panelModal.classList.add('hidden');
-    findBar.classList.add('hidden');
-  } else if (e.key === 'F11') {
+  ntpClockTimer = setInterval(() => {
+    const c = formatClock();
+    const clkEl = $('ntp-clock');
+    const dateEl = $('ntp-date');
+    if (clkEl) clkEl.textContent = c.time;
+    if (dateEl) dateEl.textContent = c.date;
+  }, 1000);
+
+  $('ntp-btn-customize').addEventListener('click', () => openQuickDrawer());
+  $('ntp-search-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    window.desktopBrowser.toggleFullscreen();
-  } else if (e.key === 'F12') {
-    e.preventDefault();
-    getActiveWebview()?.openDevTools();
-  } else if (e.ctrlKey || e.metaKey) {
-    const k = e.key.toLowerCase();
-    if (k === 't') { e.preventDefault(); createTab(); }
-    else if (k === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
-    else if (k === 'n' && e.shiftKey) { e.preventDefault(); window.desktopBrowser.newIncognito(); }
-    else if (k === 'n') { e.preventDefault(); window.desktopBrowser.newWindow(); }
-    else if (k === 'l') { e.preventDefault(); omnibox.focus(); omnibox.select(); }
-    else if (k === 'h') { e.preventDefault(); openHub('history'); }
-    else if (k === 'j') { e.preventDefault(); openHub('downloads'); }
-    else if (k === 'b') { e.preventDefault(); openHub('bookmarks'); }
-    else if (k === 'e' && e.shiftKey) { e.preventDefault(); openHub('extensions'); }
-    else if (k === 'd') { e.preventDefault(); document.getElementById('btn-star').click(); }
-    else if (k === 'f') { e.preventDefault(); handleAction('find'); }
-    else if (k === 'p') { e.preventDefault(); handleAction('print'); }
-    else if (k === 's') { e.preventDefault(); handleAction('save-html'); }
-    else if (k === 'r') { e.preventDefault(); getActiveWebview()?.reload(); }
-    else if (k === ',') { e.preventDefault(); openHub('appearance'); }
-    else if (k === '=' || k === '+') { e.preventDefault(); setZoom(zoomPercent + 10); }
-    else if (k === '-') { e.preventDefault(); setZoom(zoomPercent - 10); }
-    else if (k === '0') { e.preventDefault(); setZoom(100); }
-    else if (k === 'delete' && e.shiftKey) { e.preventDefault(); openHub('privacy'); }
-    else if (k === 'q' && e.shiftKey) { e.preventDefault(); window.desktopBrowser.quitApp(); }
-  }
-});
+    const val = $('ntp-search-input').value.trim();
+    if (val) navigateActiveTab(val);
+  });
 
-// Boot
-(async function init() {
-  appInfo = await window.desktopBrowser.getAppInfo();
-  config = await window.desktopBrowser.getConfig();
-  bookmarks = await window.desktopBrowser.getBookmarks();
-  await refreshExtensionsCache();
-  if (appInfo.incognito) {
-    document.getElementById('incognito-badge').classList.remove('hidden');
-  }
-  applyConfig();
-  renderBookmarksBar();
-  createTab(config.homeUrl || 'https://www.google.com');
-  window.desktopBrowser.onDownloadsUpdated(() => {
-    if (!panelModal.classList.contains('hidden') && activeHubSection === 'downloads') {
-      openHub('downloads');
-    }
-  });
-  window.desktopBrowser.onExtensionsUpdated(async () => {
-    await refreshExtensionsCache();
-    updateStoreBar();
-    if (!panelModal.classList.contains('hidden') && activeHubSection === 'extensions') {
-      openHub('extensions');
-    }
-  });
-  window.desktopBrowser.onCreateTabFromExtension((payload) => {
-    if (!payload) return;
-    createTab(payload.url || 'https://www.google.com', {
-      activate: payload.active !== false,
-      onReady: payload.requestId
-        ? (wcId) => window.desktopBrowser.notifyExtTabCreated(payload.requestId, wcId)
-        : null,
+  internalView.querySelectorAll('.ntp-tile[data-url]').forEach((tile) => {
+    tile.addEventListener('click', (e) => {
+      if (e.target.closest('.ntp-tile-del')) return;
+      navigateActiveTab(tile.getAttribute('data-url'));
     });
   });
-  window.desktopBrowser.onSelectTabFromExtension((wcId) => {
-    const target = tabs.find((tab) => getTabWebContentsId(tab) === wcId);
-    if (target) switchTab(target.id);
+
+  internalView.querySelectorAll('.ntp-tile-del').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-del');
+      config.shortcuts = (config.shortcuts || DEFAULT_SHORTCUTS).filter((s) => s.id !== id);
+      await persistConfig(false);
+      renderNewTabPage();
+    });
   });
-  window.desktopBrowser.onRemoveTabFromExtension((wcId) => {
-    const target = tabs.find((tab) => getTabWebContentsId(tab) === wcId);
-    if (target) closeTab(target.id);
+
+  $('ntp-add-shortcut-btn').addEventListener('click', () => {
+    showAddShortcutForm = !showAddShortcutForm;
+    renderNewTabPage();
+    if (showAddShortcutForm) $('ntp-sc-title')?.focus();
   });
-})();
+
+  const addForm = $('ntp-add-form');
+  if (addForm) {
+    $('ntp-sc-cancel').addEventListener('click', () => {
+      showAddShortcutForm = false;
+      renderNewTabPage();
+    });
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = $('ntp-sc-title').value.trim();
+      const rawUrl = $('ntp-sc-url').value.trim();
+      if (!title || !rawUrl) return;
+      const url = normalizeUrlInput(rawUrl);
+      if (!isSafeOpenUrl(url)) return;
+      config.shortcuts = [...(config.shortcuts || DEFAULT_SHORTCUTS), { id: 'sc-' + Date.now(), title, url }];
+      showAddShortcutForm = false;
+      await persistConfig(false);
+      renderNewTabPage();
+    });
+  }
+
+  internalView.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => navigateActiveTab(btn.getAttribute('data-nav')));
+  });
+
+  $('ntp-wp-cycle').addEventListener('click', async () => {
+    const idx = WALLPAPER_ORDER.indexOf(config.wallpaper || 'alpine');
+    config.wallpaper = WALLPAPER_ORDER[(idx + 1) % WALLPAPER_ORDER.length];
+    await persistConfig(false);
+    renderNewTabPage();
+  });
+}
+
+// ----- 2. Full-Page Settings -----
+function renderSettingsPage() {
+  const navItems = [
+    { id: 'appearance', label: t('appearance'), icon: ICON_SVG.palette },
+    { id: 'privacy', label: t('privacy'), icon: ICON_SVG.shield },
+    { id: 'vpn', label: t('vpnSection'), icon: ICON_SVG.globe },
+    { id: 'startup', label: t('searchStartup'), icon: ICON_SVG.search },
+    { id: 'performance', label: t('performance'), icon: ICON_SVG.zap },
+    { id: 'downloads', label: t('downloads'), icon: ICON_SVG.download },
+    { id: 'about', label: t('about'), icon: ICON_SVG.info },
+  ];
+  const filtered = settingsSearchQuery.trim()
+    ? navItems.filter((i) => i.label.toLowerCase().includes(settingsSearchQuery.toLowerCase()))
+    : navItems;
+
+  internalView.innerHTML = `
+    <div class="settings-shell">
+      <aside class="settings-sidebar">
+        <div class="settings-sb-head">
+          <h1>${esc(t('settings'))}</h1>
+          <p>${esc(t('settingsSubtitle'))}</p>
+        </div>
+        <div class="settings-search">
+          ${ICON_SVG.search}
+          <input id="settings-search-input" type="text" placeholder="${esc(t('searchSettings'))}" value="${esc(settingsSearchQuery)}" />
+        </div>
+        <nav class="settings-nav">
+          ${filtered.map((item) => `
+            <button class="settings-nav-btn ${settingsSection === item.id ? 'active' : ''}" data-sec="${item.id}">
+              ${item.icon}<span>${esc(item.label)}</span>
+            </button>
+          `).join('')}
+        </nav>
+        <button class="settings-reset" id="btn-reset-defaults">${ICON_SVG.reset}<span>${esc(t('restoreDefaults'))}</span></button>
+      </aside>
+      <div class="settings-main" id="settings-main"></div>
+    </div>
+  `;
+
+  $('settings-search-input').addEventListener('input', (e) => {
+    settingsSearchQuery = e.target.value;
+    renderSettingsPage();
+    const inp = $('settings-search-input');
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  });
+
+  internalView.querySelectorAll('.settings-nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      settingsSection = btn.getAttribute('data-sec');
+      renderSettingsSection();
+      internalView.querySelectorAll('.settings-nav-btn').forEach((b) =>
+        b.classList.toggle('active', b.getAttribute('data-sec') === settingsSection)
+      );
+    });
+  });
+
+  $('btn-reset-defaults').addEventListener('click', async () => {
+    config = await api.resetConfig();
+    applyAppearance();
+    renderSettingsPage();
+    showToast(t('configReset'));
+  });
+
+  renderSettingsSection();
+}
+
+function toggleHtml(id, on) {
+  return `<button class="switch ${on ? 'on' : ''}" id="${id}" type="button" aria-pressed="${on}"></button>`;
+}
+
+function renderSettingsSection() {
+  const main = $('settings-main');
+  if (!main) return;
+
+  if (settingsSection === 'appearance') {
+    main.innerHTML = `
+      <div class="page-head"><div><h1>${esc(t('appearance'))}</h1></div></div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('language'))}</div>
+        <div class="card-grid-2">
+          <button class="choice-card ${config.language === 'en' ? 'active' : ''}" data-lang="en">
+            <div class="c-title">English</div>
+            <div class="c-desc">Left-to-right desktop layout</div>
+          </button>
+          <button class="choice-card ${config.language === 'ar' ? 'active' : ''}" data-lang="ar">
+            <div class="c-title">العربية</div>
+            <div class="c-desc">واجهة عربية كاملة من اليمين إلى اليسار</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('theme'))}</div>
+        <div class="card-grid-3">
+          <button class="choice-card ${config.theme === 'light' ? 'active' : ''}" data-theme="light">
+            <div class="c-title">${esc(t('light'))}</div>
+          </button>
+          <button class="choice-card ${config.theme === 'dark' ? 'active' : ''}" data-theme="dark">
+            <div class="c-title">${esc(t('dark'))}</div>
+          </button>
+          <button class="choice-card ${config.theme === 'system' ? 'active' : ''}" data-theme="system">
+            <div class="c-title">${esc(t('system'))}</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('accentColor'))}</div>
+        <div class="swatches">
+          ${ACCENTS.map((a) => `
+            <button class="swatch-pill ${config.accentColor?.toLowerCase() === a.hex.toLowerCase() ? 'active' : ''}" data-accent="${a.hex}">
+              <span class="swatch-dot" style="background:${a.hex}"></span>
+              <span>${esc(a.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('wallpaper'))}</div>
+        <div class="card-grid-4">
+          ${WALLPAPER_ORDER.map((id) => {
+            const wp = WALLPAPERS[id];
+            const style = wp.file ? `background-image:url('${wp.file}')` : '';
+            return `<button class="wp-card ${id === 'minimal' ? 'minimal' : ''} ${config.wallpaper === id ? 'active' : ''}" data-wp="${id}" style="${style}"><span>${esc(config.language === 'ar' ? wp.nameAr : wp.nameEn)}</span></button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('bookmarksBar'))}</div><div class="s-desc">${esc(t('bookmarksBarDesc'))}</div></div>
+          ${toggleHtml('set-bm-bar', config.showBookmarksBar !== false)}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('compactToolbar'))}</div><div class="s-desc">${esc(t('compactToolbarDesc'))}</div></div>
+          ${toggleHtml('set-compact', Boolean(config.compactMode))}
+        </div>
+        <div class="setting-row">
+          <div style="flex:1">
+            <div class="s-title">${esc(t('pageZoom'))}: <span id="set-zoom-val">${config.zoomPercent || 100}%</span></div>
+            <input class="range-input" id="set-zoom-range" type="range" min="50" max="200" step="10" value="${config.zoomPercent || 100}" />
+          </div>
+        </div>
+      </div>
+    `;
+
+    main.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', async () => {
+      config.language = b.getAttribute('data-lang');
+      await persistConfig(false);
+      renderSettingsPage();
+      renderTabs();
+    }));
+    main.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', async () => {
+      config.theme = b.getAttribute('data-theme');
+      await persistConfig(false);
+      renderSettingsSection();
+    }));
+    main.querySelectorAll('[data-accent]').forEach((b) => b.addEventListener('click', async () => {
+      config.accentColor = b.getAttribute('data-accent');
+      await persistConfig(false);
+      renderSettingsSection();
+    }));
+    main.querySelectorAll('[data-wp]').forEach((b) => b.addEventListener('click', async () => {
+      config.wallpaper = b.getAttribute('data-wp');
+      await persistConfig(false);
+      renderSettingsSection();
+    }));
+    $('set-bm-bar').addEventListener('click', async () => {
+      config.showBookmarksBar = config.showBookmarksBar === false;
+      await persistConfig(false);
+      renderSettingsSection();
+    });
+    $('set-compact').addEventListener('click', async () => {
+      config.compactMode = !config.compactMode;
+      await persistConfig(false);
+      renderSettingsSection();
+    });
+    $('set-zoom-range').addEventListener('input', (e) => {
+      config.zoomPercent = Number(e.target.value);
+      $('set-zoom-val').textContent = config.zoomPercent + '%';
+      applyAppearance();
+    });
+    $('set-zoom-range').addEventListener('change', () => persistConfig(false));
+    return;
+  }
+
+  if (settingsSection === 'privacy') {
+    const p = config.privacy || {};
+    main.innerHTML = `
+      <div class="page-head"><div><h1>${esc(t('privacy'))}</h1></div></div>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('httpsOnly'))}</div><div class="s-desc">${esc(t('httpsOnlyDesc'))}</div></div>
+          ${toggleHtml('set-https', Boolean(p.httpsOnly))}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('doNotTrack'))}</div><div class="s-desc">${esc(t('doNotTrackDesc'))}</div></div>
+          ${toggleHtml('set-dnt', Boolean(p.doNotTrack))}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('thirdPartyCookies'))}</div><div class="s-desc">${esc(t('thirdPartyCookiesDesc'))}</div></div>
+          ${toggleHtml('set-3p', Boolean(p.blockThirdPartyCookies))}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('deleteData'))}</div><div class="s-desc">${esc(t('history'))}, ${esc(t('downloads'))}, cookies & cache</div></div>
+          <button class="btn-secondary" id="set-clear-data">${esc(t('clearAll'))}</button>
+        </div>
+      </div>
+      <div class="ext-note">${esc(t('extCompatNote'))}</div>
+    `;
+    $('set-https').addEventListener('click', async () => { config.privacy.httpsOnly = !config.privacy.httpsOnly; await persistConfig(false); renderSettingsSection(); });
+    $('set-dnt').addEventListener('click', async () => { config.privacy.doNotTrack = !config.privacy.doNotTrack; await persistConfig(false); renderSettingsSection(); });
+    $('set-3p').addEventListener('click', async () => { config.privacy.blockThirdPartyCookies = !config.privacy.blockThirdPartyCookies; await persistConfig(false); renderSettingsSection(); });
+    $('set-clear-data').addEventListener('click', async () => {
+      await api.clearBrowsingData({ history: true, downloads: true, cookies: true, cache: true });
+      showToast(t('clearConfirmToast'));
+    });
+    return;
+  }
+
+  if (settingsSection === 'vpn') {
+    const vpn = config.vpn || { mode: 'off', proxyRules: '', proxyUser: '', proxyPass: '', dnsProvider: 'cloudflare' };
+    main.innerHTML = `
+      <div class="page-head"><div><h1>${esc(t('vpnTitle'))}</h1></div></div>
+      <div class="section-block">
+        <div class="section-label">${esc(t('dnsLabel'))}</div>
+        <div class="card-grid-4">
+          ${Object.entries(DNS_PROVIDERS).map(([id, meta]) => `
+            <button class="choice-card ${(vpn.dnsProvider || 'cloudflare') === id ? 'active' : ''}" data-dns="${id}">
+              <div class="c-title">${esc(id === 'off' ? t('dnsOff') : meta.label)}</div>
+              <div class="c-desc">${esc(meta.host || 'System default')}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('proxyLabel'))}</div><div class="s-desc">${esc(t('proxyDesc'))}</div></div>
+          ${toggleHtml('set-proxy-toggle', vpn.mode === 'proxy')}
+        </div>
+        <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px">
+          <div class="preset-row">
+            <span class="vpn-field-label" style="margin:0;align-self:center">${esc(t('proxyPresets'))}:</span>
+            <button class="preset-chip" data-preset="socks5://127.0.0.1:40000">Cloudflare WARP</button>
+            <button class="preset-chip" data-preset="socks5://127.0.0.1:9050">Tor (9050)</button>
+            <button class="preset-chip" data-preset="">Clear</button>
+          </div>
+          <input class="field-input" id="set-proxy-url" placeholder="${esc(t('proxyPlaceholder'))}" value="${esc(vpn.proxyRules || '')}" />
+          <div class="vpn-two-col">
+            <input class="field-input" id="set-proxy-user" placeholder="${esc(t('proxyUser'))}" value="${esc(vpn.proxyUser || '')}" />
+            <input class="field-input" id="set-proxy-pass" type="password" placeholder="${esc(t('proxyPass'))}" value="${esc(vpn.proxyPass || '')}" />
+          </div>
+          <div class="inline-row">
+            <button class="btn-primary" id="set-vpn-save">${esc(t('saveApply'))}</button>
+            <button class="btn-secondary" id="set-vpn-ip">${esc(isCheckingIp ? t('checkingIp') : t('checkIp'))}</button>
+          </div>
+          <div id="set-ip-out" class="vpn-ip-box ${lastIpResult ? '' : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
+        </div>
+      </div>
+      <div class="ext-note">${esc(t('vpnHonestNote'))}</div>
+    `;
+
+    main.querySelectorAll('[data-dns]').forEach((b) => b.addEventListener('click', async () => {
+      config.vpn = { ...vpn, dnsProvider: b.getAttribute('data-dns') };
+      await persistConfig(true);
+      renderSettingsSection();
+    }));
+    $('set-proxy-toggle').addEventListener('click', async () => {
+      config.vpn = { ...vpn, mode: vpn.mode === 'proxy' ? 'off' : 'proxy' };
+      await persistConfig(true);
+      renderSettingsSection();
+    });
+    main.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+      $('set-proxy-url').value = b.getAttribute('data-preset');
+    }));
+    $('set-vpn-save').addEventListener('click', async () => {
+      config.vpn = {
+        ...config.vpn,
+        proxyRules: $('set-proxy-url').value.trim(),
+        proxyUser: $('set-proxy-user').value.trim(),
+        proxyPass: $('set-proxy-pass').value,
+      };
+      if (config.vpn.proxyRules) config.vpn.mode = 'proxy';
+      await persistConfig(true);
+      renderSettingsSection();
+    });
+    $('set-vpn-ip').addEventListener('click', async () => {
+      await runIpCheck();
+      renderSettingsSection();
+    });
+    return;
+  }
+
+  if (settingsSection === 'startup') {
+    main.innerHTML = `
+      <div class="page-head"><div><h1>${esc(t('searchStartup'))}</h1></div></div>
+      <div class="section-block">
+        <div class="section-label">${esc(t('searchEngine'))}</div>
+        <div class="card-grid-2">
+          ${Object.entries(SEARCH_ENGINES).map(([id, eng]) => `
+            <button class="choice-card ${config.searchEngine === id ? 'active' : ''}" data-se="${id}">
+              <div class="c-title">${esc(eng.name)}</div>
+              <div class="c-desc">${esc(eng.url)}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div style="flex:1">
+            <div class="s-title">${esc(t('browserName'))}</div>
+            <input class="field-input" id="set-bname" style="margin-top:8px" value="${esc(config.browserName || 'Desktop Browser')}" />
+          </div>
+        </div>
+        <div class="setting-row">
+          <div style="flex:1">
+            <div class="s-title">${esc(t('homeUrl'))}</div>
+            <input class="field-input" id="set-home" style="margin-top:8px" value="${esc(config.homeUrl || 'browser://newtab')}" />
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('startupBehavior'))}</div></div>
+          <div class="inline-row">
+            <button class="qd-chip ${config.startupBehavior !== 'home' ? 'active' : ''}" data-su="newtab" style="padding:0 14px">${esc(t('startupNewTab'))}</button>
+            <button class="qd-chip ${config.startupBehavior === 'home' ? 'active' : ''}" data-su="home" style="padding:0 14px">${esc(t('startupHome'))}</button>
+          </div>
+        </div>
+      </div>
+      <div><button class="btn-primary" id="set-startup-save">${esc(t('saveApply'))}</button></div>
+    `;
+
+    main.querySelectorAll('[data-se]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-se');
+      config.searchEngine = id;
+      config.searchQueryUrl = SEARCH_ENGINES[id].url;
+      await persistConfig(false);
+      renderSettingsSection();
+    }));
+    main.querySelectorAll('[data-su]').forEach((b) => b.addEventListener('click', async () => {
+      config.startupBehavior = b.getAttribute('data-su');
+      await persistConfig(false);
+      renderSettingsSection();
+    }));
+    $('set-startup-save').addEventListener('click', async () => {
+      config.browserName = $('set-bname').value.trim() || 'Desktop Browser';
+      config.homeUrl = $('set-home').value.trim() || 'browser://newtab';
+      await persistConfig(true);
+    });
+    return;
+  }
+
+  if (settingsSection === 'performance') {
+    const perf = config.performance || {};
+    main.innerHTML = `
+      <div class="page-head"><div><h1>${esc(t('performance'))}</h1></div></div>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('memorySaver'))}</div><div class="s-desc">${esc(t('memorySaverDesc'))}</div></div>
+          ${toggleHtml('set-mem', Boolean(perf.memorySaver))}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('hwAccel'))}</div><div class="s-desc">${esc(t('hwAccelDesc'))}</div></div>
+          ${toggleHtml('set-hw', Boolean(perf.hardwareAcceleration))}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('smoothScroll'))}</div><div class="s-desc">${esc(t('smoothScrollDesc'))}</div></div>
+          ${toggleHtml('set-smooth', Boolean(perf.smoothScrolling))}
+        </div>
+        <div class="setting-row">
+          <div><div class="s-title">${esc(t('preloadPages'))}</div><div class="s-desc">${esc(t('preloadPagesDesc'))}</div></div>
+          ${toggleHtml('set-preload', Boolean(perf.preloadPages))}
+        </div>
+      </div>
+      <div class="ext-note">${esc(t('restartHint'))}</div>
+    `;
+    $('set-mem').addEventListener('click', async () => { config.performance.memorySaver = !config.performance.memorySaver; await persistConfig(false); renderSettingsSection(); });
+    $('set-hw').addEventListener('click', async () => { config.performance.hardwareAcceleration = !config.performance.hardwareAcceleration; await persistConfig(false); renderSettingsSection(); });
+    $('set-smooth').addEventListener('click', async () => { config.performance.smoothScrolling = !config.performance.smoothScrolling; await persistConfig(false); renderSettingsSection(); });
+    $('set-preload').addEventListener('click', async () => { config.performance.preloadPages = !config.performance.preloadPages; await persistConfig(false); renderSettingsSection(); });
+    return;
+  }
+
+  if (settingsSection === 'downloads') {
+    main.innerHTML = `<div class="page-head"><div><h1>${esc(t('downloads'))}</h1></div><button class="btn-primary" id="goto-dl">${esc(t('downloads'))}</button></div><div id="set-dl-preview"></div>`;
+    $('goto-dl').addEventListener('click', () => navigateActiveTab('browser://downloads'));
+    api.getDownloads().then((list) => {
+      const box = $('set-dl-preview');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-state">${esc(t('noDownloads'))}</div>`;
+        return;
+      }
+      box.innerHTML = list.slice(0, 5).map((d) => `
+        <div class="list-item" style="margin-bottom:8px">
+          <div class="item-icon">${ICON_SVG.download}</div>
+          <div class="meta"><div class="title">${esc(d.fileName)}</div><div class="sub">${esc(d.url)}</div></div>
+          <span class="status-pill ${d.status === 'completed' ? 'ok' : ''}">${esc(d.status)}</span>
+        </div>
+      `).join('');
+    });
+    return;
+  }
+
+  // About
+  main.innerHTML = `
+    <div class="page-head"><div><h1>${esc(t('about'))}</h1><p>${esc(config.browserName)}</p></div></div>
+    <div class="about-grid">
+      <div class="about-box"><div class="k">${esc(t('versionLabel'))}</div><div class="v">v${esc(appInfo.version)}</div></div>
+      <div class="about-box"><div class="k">${esc(t('buildLabel'))}</div><div class="v">Build ${esc(appInfo.build)}</div></div>
+      <div class="about-box"><div class="k">${esc(t('chromiumLabel'))}</div><div class="v">${esc(appInfo.chromium || '—')}</div></div>
+      <div class="about-box"><div class="k">${esc(t('electronLabel'))}</div><div class="v">${esc(appInfo.electron || '—')}</div></div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-row">
+        <div><div class="s-title">${esc(t('platformLabel'))}</div><div class="s-desc">${esc(appInfo.platform)}</div></div>
+        <button class="btn-secondary" id="about-open-ext">${esc(t('extensions'))}</button>
+      </div>
+    </div>
+  `;
+  $('about-open-ext').addEventListener('click', () => navigateActiveTab('browser://extensions'));
+}
+
+// ----- 3. Full-Page Extensions -----
+async function renderExtensionsPage() {
+  extensionsCache = await api.listExtensions();
+  renderToolbarExtensions();
+
+  internalView.innerHTML = `
+    <div class="page-wrap">
+      <div class="page-head">
+        <div>
+          <h1>${esc(t('extensions'))}</h1>
+          <p>${esc(t('extSubtitle'))}</p>
+        </div>
+      </div>
+
+      <div class="store-hero">
+        <div class="store-hero-info">
+          <h3>${esc(t('cwsHeroTitle'))}</h3>
+          <p>${esc(t('cwsHeroDesc'))}</p>
+        </div>
+        <button class="btn-primary" id="ext-open-store">${ICON_SVG.globe}<span>${esc(t('openWebStore'))}</span></button>
+      </div>
+
+      <div class="inline-row">
+        <input class="field-input" id="ext-install-input" placeholder="${esc(t('extInputPlaceholder'))}" />
+        <button class="btn-primary" id="ext-install-btn">${esc(t('install'))}</button>
+        <button class="btn-secondary" id="ext-load-unpacked">${esc(t('loadUnpacked'))}</button>
+      </div>
+      <div class="status-line" id="ext-status-line"></div>
+
+      <div class="ext-note">${esc(t('extCompatNote'))}</div>
+
+      ${extensionsCache.length === 0 ? `<div class="empty-state">${esc(t('noExtensions'))}</div>` : `
+        <div class="card-grid-2">
+          ${extensionsCache.map((ext) => `
+            <div class="bm-card">
+              <div class="bm-card-top">
+                <div class="item-icon">${ext.iconDataUrl ? `<img class="ext-icon-img" src="${ext.iconDataUrl}" alt="" />` : ICON_SVG.puzzle}</div>
+                <div class="meta">
+                  <div class="title">${esc(ext.name)}</div>
+                  <div class="sub">v${esc(ext.version)} · ${esc(ext.id)}</div>
+                </div>
+              </div>
+              ${ext.description ? `<div class="ext-desc">${esc(ext.description)}</div>` : ''}
+              <div class="bm-card-actions">
+                ${ext.hasPopup ? `<button class="btn-secondary" data-ext-open="${esc(ext.id)}">${esc(t('openPopup'))}</button>` : ''}
+                ${ext.hasOptions || ext.hasPopup ? `<button class="btn-secondary" data-ext-opts="${esc(ext.id)}">${esc(t('extSettings'))}</button>` : ''}
+                ${ext.hasOptions || ext.hasPopup ? `<button class="btn-secondary" data-ext-inspect="${esc(ext.id)}">${esc(t('inspect'))}</button>` : ''}
+                <button class="btn-danger" data-ext-remove="${esc(ext.id)}">${esc(t('remove'))}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+
+  $('ext-open-store').addEventListener('click', () => {
+    createTab('https://chromewebstore.google.com/category/extensions', { activate: true });
+  });
+
+  $('ext-install-btn').addEventListener('click', async () => {
+    const val = $('ext-install-input').value.trim();
+    const status = $('ext-status-line');
+    if (!val) return;
+    status.textContent = t('installing');
+    const res = await api.installStoreExtension(val);
+    if (res && res.ok) {
+      status.textContent = '';
+      showToast((res.name || 'Extension') + ' ✓');
+      renderExtensionsPage();
+    } else {
+      status.textContent = res?.error || 'Install failed';
+    }
+  });
+
+  $('ext-load-unpacked').addEventListener('click', async () => {
+    const res = await api.loadExtension();
+    if (res && res.ok) {
+      showToast((res.name || 'Extension') + ' ✓');
+      renderExtensionsPage();
+    } else if (res && res.error) {
+      $('ext-status-line').textContent = res.error;
+    }
+  });
+
+  internalView.querySelectorAll('[data-ext-open]').forEach((b) =>
+    b.addEventListener('click', () => api.openExtensionPopup(b.getAttribute('data-ext-open')))
+  );
+  internalView.querySelectorAll('[data-ext-opts]').forEach((b) =>
+    b.addEventListener('click', () => api.openExtensionOptions(b.getAttribute('data-ext-opts')))
+  );
+  internalView.querySelectorAll('[data-ext-inspect]').forEach((b) =>
+    b.addEventListener('click', () => api.inspectExtension(b.getAttribute('data-ext-inspect')))
+  );
+  internalView.querySelectorAll('[data-ext-remove]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await api.removeExtension(b.getAttribute('data-ext-remove'));
+      renderExtensionsPage();
+    })
+  );
+}
+
+// ----- 4. Full-Page Downloads -----
+async function renderDownloadsPage() {
+  const list = await api.getDownloads();
+  const completed = list.filter((d) => d.status === 'completed').length;
+  const active = list.filter((d) => d.status === 'downloading').length;
+
+  internalView.innerHTML = `
+    <div class="page-wrap">
+      <div class="page-head">
+        <div><h1>${esc(t('downloads'))}</h1></div>
+        ${list.length ? `<button class="btn-secondary" id="dl-clear">${esc(t('clearAll'))}</button>` : ''}
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="k">${esc(t('totalDownloads'))}</div><div class="v">${list.length}</div></div>
+        <div class="stat-box"><div class="k">${esc(t('completed'))}</div><div class="v">${completed}</div></div>
+        <div class="stat-box"><div class="k">${esc(t('inProgress'))}</div><div class="v">${active}</div></div>
+      </div>
+      ${list.length === 0 ? `<div class="empty-state">${esc(t('noDownloads'))}</div>` : list.map((d) => `
+        <div class="list-item">
+          <div class="item-icon">${ICON_SVG.download}</div>
+          <div class="meta">
+            <div class="title">${esc(d.fileName)}</div>
+            <div class="sub">${esc(formatBytes(d.totalBytes))} · ${esc(d.url)}</div>
+          </div>
+          <div class="list-actions">
+            <span class="status-pill ${d.status === 'completed' ? 'ok' : ''}">${esc(d.status)}</span>
+            ${d.savePath ? `<button class="btn-secondary" data-show="${esc(d.savePath)}">${esc(t('showInFolder'))}</button>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  $('dl-clear')?.addEventListener('click', async () => {
+    await api.clearDownloads();
+    renderDownloadsPage();
+  });
+  internalView.querySelectorAll('[data-show]').forEach((b) =>
+    b.addEventListener('click', () => api.showDownload(b.getAttribute('data-show')))
+  );
+}
+
+// ----- 5. Full-Page History -----
+async function renderHistoryPage() {
+  const rawList = await api.getHistory();
+  const q = historySearchQuery.trim().toLowerCase();
+  const list = q
+    ? rawList.filter((h) => (h.title || '').toLowerCase().includes(q) || (h.url || '').toLowerCase().includes(q))
+    : rawList;
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayItems = list.filter((h) => (h.visitedAt || 0) >= startOfToday.getTime());
+  const earlierItems = list.filter((h) => (h.visitedAt || 0) < startOfToday.getTime());
+
+  const renderGroup = (title, items) => {
+    if (!items.length) return '';
+    return `<div class="group-heading">${esc(title)}</div>` + items.map((h) => {
+      const time = h.visitedAt ? new Date(h.visitedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      return `
+        <div class="list-item">
+          <div class="item-icon">${ICON_SVG.history}</div>
+          <div class="meta">
+            <div class="title">${esc(h.title || h.url)}</div>
+            <div class="sub">${esc(h.url)}</div>
+          </div>
+          <div class="list-actions">
+            <span class="item-time">${esc(time)}</span>
+            <button class="btn-secondary" data-open="${esc(h.url)}">${esc(t('openInNewTab'))}</button>
+            <button class="btn-danger" data-rm="${esc(h.id)}">${esc(t('remove'))}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  internalView.innerHTML = `
+    <div class="page-wrap">
+      <div class="page-head">
+        <div><h1>${esc(t('history'))}</h1></div>
+        ${rawList.length ? `<button class="btn-secondary" id="hist-clear">${esc(t('clearAll'))}</button>` : ''}
+      </div>
+      <div class="inline-row">
+        <input class="field-input" id="hist-search" placeholder="${esc(t('searchHistory'))}" value="${esc(historySearchQuery)}" />
+      </div>
+      ${list.length === 0 ? `<div class="empty-state">${esc(t('noHistory'))}</div>` : renderGroup(t('today'), todayItems) + renderGroup(t('earlier'), earlierItems)}
+    </div>
+  `;
+
+  $('hist-search').addEventListener('input', (e) => {
+    historySearchQuery = e.target.value;
+    renderHistoryPage();
+    const inp = $('hist-search');
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  });
+  $('hist-clear')?.addEventListener('click', async () => {
+    await api.clearHistory();
+    renderHistoryPage();
+  });
+  internalView.querySelectorAll('[data-open]').forEach((b) =>
+    b.addEventListener('click', () => createTab(b.getAttribute('data-open'), { activate: true }))
+  );
+  internalView.querySelectorAll('[data-rm]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await api.removeHistory(b.getAttribute('data-rm'));
+      renderHistoryPage();
+    })
+  );
+}
+
+// ----- 6. Full-Page Bookmarks -----
+async function renderBookmarksPage() {
+  bookmarks = await api.getBookmarks();
+  renderBookmarksBar();
+
+  internalView.innerHTML = `
+    <div class="page-wrap">
+      <div class="page-head"><div><h1>${esc(t('bookmarks'))}</h1></div></div>
+      <form class="inline-row" id="bm-add-form">
+        <input class="field-input" id="bm-title-input" placeholder="${esc(t('bmTitlePlaceholder'))}" required />
+        <input class="field-input" id="bm-url-input" placeholder="${esc(t('bmUrlPlaceholder'))}" required />
+        <button class="btn-primary" type="submit">${esc(t('addBookmark'))}</button>
+      </form>
+      ${bookmarks.length === 0 ? `<div class="empty-state">${esc(t('noBookmarks'))}</div>` : `
+        <div class="card-grid-2">
+          ${bookmarks.map((bm) => `
+            <div class="bm-card">
+              <div class="bm-card-top">
+                <div class="item-icon">${ICON_SVG.star}</div>
+                <div class="meta">
+                  <div class="title">${esc(bm.title || bm.url)}</div>
+                  <div class="sub">${esc(bm.url)}</div>
+                </div>
+              </div>
+              <div class="bm-card-actions">
+                <button class="btn-secondary" data-bm-open="${esc(bm.url)}">${esc(t('openInNewTab'))}</button>
+                <button class="btn-danger" data-bm-rm="${esc(bm.id)}">${esc(t('remove'))}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+
+  $('bm-add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('bm-title-input').value.trim();
+    const raw = $('bm-url-input').value.trim();
+    if (!title || !raw) return;
+    const url = normalizeUrlInput(raw);
+    if (!isSafeOpenUrl(url)) return;
+    bookmarks = [{ id: 'bm-' + Date.now(), title, url }, ...bookmarks];
+    await api.saveBookmarks(bookmarks);
+    renderBookmarksPage();
+  });
+  internalView.querySelectorAll('[data-bm-open]').forEach((b) =>
+    b.addEventListener('click', () => createTab(b.getAttribute('data-bm-open'), { activate: true }))
+  );
+  internalView.querySelectorAll('[data-bm-rm]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-bm-rm');
+      bookmarks = bookmarks.filter((x) => x.id !== id);
+      await api.saveBookmarks(bookmarks);
+      renderBookmarksPage();
+    })
+  );
+}
+
+// ===== Right-Side Quick Options Slide-Over Drawer =====
+function openQuickDrawer() {
+  closeOverlays('drawer');
+  renderQuickDrawer();
+  quickBackdrop.classList.remove('hidden');
+  quickDrawer.classList.remove('hidden');
+}
+
+function renderQuickDrawer() {
+  const vpn = config.vpn || {};
+  const isDnsOn = (vpn.dnsProvider || 'cloudflare') !== 'off';
+  quickDrawer.innerHTML = `
+    <div class="qd-head">
+      <div>
+        <h3>${esc(t('customUi'))}</h3>
+        <p>${esc(config.browserName)} · v${esc(appInfo.version)}</p>
+      </div>
+      <button class="icon-btn small" id="qd-close">${ICON_SVG.close}</button>
+    </div>
+
+    <div class="qd-body">
+      <div class="section-block">
+        <div class="section-label">${esc(t('language'))}</div>
+        <div class="qd-seg-2">
+          <button class="qd-chip ${config.language === 'en' ? 'active' : ''}" data-qd-lang="en">English</button>
+          <button class="qd-chip ${config.language === 'ar' ? 'active' : ''}" data-qd-lang="ar">العربية</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('theme'))}</div>
+        <div class="qd-seg-3">
+          <button class="qd-chip ${config.theme === 'light' ? 'active' : ''}" data-qd-theme="light">${esc(t('light'))}</button>
+          <button class="qd-chip ${config.theme === 'dark' ? 'active' : ''}" data-qd-theme="dark">${esc(t('dark'))}</button>
+          <button class="qd-chip ${config.theme === 'system' ? 'active' : ''}" data-qd-theme="system">${esc(t('system'))}</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('accentColor'))}</div>
+        <div class="swatches">
+          ${ACCENTS.map((a) => `
+            <button class="swatch-dot-btn ${config.accentColor?.toLowerCase() === a.hex.toLowerCase() ? 'active' : ''}" data-qd-accent="${a.hex}" style="background:${a.hex}" title="${esc(a.name)}"></button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('wallpaper'))}</div>
+        <div class="wp-grid">
+          ${WALLPAPER_ORDER.map((id) => {
+            const wp = WALLPAPERS[id];
+            const style = wp.file ? `background-image:url('${wp.file}')` : '';
+            return `<button class="wp-card ${id === 'minimal' ? 'minimal' : ''} ${config.wallpaper === id ? 'active' : ''}" data-qd-wp="${id}" style="${style}"><span>${esc(config.language === 'ar' ? wp.nameAr : wp.nameEn)}</span></button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">${esc(t('pageZoom'))}: <span id="qd-zoom-val">${config.zoomPercent || 100}%</span></div>
+        <input class="range-input" id="qd-zoom-range" type="range" min="50" max="200" step="10" value="${config.zoomPercent || 100}" />
+      </div>
+
+      <div>
+        <div class="qd-toggle-row">
+          <div><div class="t">${esc(t('bookmarksBar'))}</div></div>
+          ${toggleHtml('qd-bm-bar', config.showBookmarksBar !== false)}
+        </div>
+        <div class="qd-toggle-row">
+          <div><div class="t">${esc(t('compactToolbar'))}</div></div>
+          ${toggleHtml('qd-compact', Boolean(config.compactMode))}
+        </div>
+        <div class="qd-toggle-row">
+          <div><div class="t">${esc(t('dnsLabel'))}</div></div>
+          ${toggleHtml('qd-dns', isDnsOn)}
+        </div>
+        <div class="qd-toggle-row">
+          <div><div class="t">${esc(t('vpnTitle'))}</div><div class="d">${esc(vpn.mode === 'proxy' && vpn.proxyRules ? t('vpnConnected') : isDnsOn ? t('vpnDnsOnly') : t('vpnOff'))}</div></div>
+          <button class="btn-secondary" id="qd-open-vpn" style="height:30px;padding:0 10px">${esc(t('openPopup'))}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="qd-foot">
+      <button class="btn-primary" id="qd-full-settings">${esc(t('openFullSettings'))}</button>
+    </div>
+  `;
+
+  const rerenderActiveIfInternal = () => {
+    const active = getActiveTab();
+    const r = active ? parseInternalRoute(active.url) : null;
+    if (r === 'newtab' || r === 'settings') renderInternalView(r);
+  };
+
+  $('qd-close').addEventListener('click', () => closeOverlays());
+  quickDrawer.querySelectorAll('[data-qd-lang]').forEach((b) => b.addEventListener('click', async () => {
+    config.language = b.getAttribute('data-qd-lang');
+    await persistConfig(false);
+    renderQuickDrawer();
+    renderTabs();
+    rerenderActiveIfInternal();
+  }));
+  quickDrawer.querySelectorAll('[data-qd-theme]').forEach((b) => b.addEventListener('click', async () => {
+    config.theme = b.getAttribute('data-qd-theme');
+    await persistConfig(false);
+    renderQuickDrawer();
+    rerenderActiveIfInternal();
+  }));
+  quickDrawer.querySelectorAll('[data-qd-accent]').forEach((b) => b.addEventListener('click', async () => {
+    config.accentColor = b.getAttribute('data-qd-accent');
+    await persistConfig(false);
+    renderQuickDrawer();
+    rerenderActiveIfInternal();
+  }));
+  quickDrawer.querySelectorAll('[data-qd-wp]').forEach((b) => b.addEventListener('click', async () => {
+    config.wallpaper = b.getAttribute('data-qd-wp');
+    await persistConfig(false);
+    renderQuickDrawer();
+    rerenderActiveIfInternal();
+  }));
+  $('qd-zoom-range').addEventListener('input', (e) => {
+    config.zoomPercent = Number(e.target.value);
+    $('qd-zoom-val').textContent = config.zoomPercent + '%';
+    applyAppearance();
+  });
+  $('qd-zoom-range').addEventListener('change', () => persistConfig(false));
+  $('qd-bm-bar').addEventListener('click', async () => {
+    config.showBookmarksBar = config.showBookmarksBar === false;
+    await persistConfig(false);
+    renderQuickDrawer();
+  });
+  $('qd-compact').addEventListener('click', async () => {
+    config.compactMode = !config.compactMode;
+    await persistConfig(false);
+    renderQuickDrawer();
+  });
+  $('qd-dns').addEventListener('click', async () => {
+    const cur = config.vpn?.dnsProvider || 'cloudflare';
+    config.vpn = { ...(config.vpn || {}), dnsProvider: cur === 'off' ? 'cloudflare' : 'off' };
+    await persistConfig(false);
+    renderQuickDrawer();
+  });
+  $('qd-open-vpn').addEventListener('click', () => openVpnPopover());
+  $('qd-full-settings').addEventListener('click', () => {
+    closeOverlays();
+    openInternalTab('settings');
+  });
+}
+
+// ===== VPN & Encrypted DNS Popover =====
+function formatIpHtml(res) {
+  if (!res) return '';
+  if (!res.ok) return `<span style="color:var(--danger)">${esc(res.error || 'Error')}</span>`;
+  return `IP: <strong>${esc(res.ip)}</strong><br>${esc([res.city, res.country].filter(Boolean).join(', '))}${res.isp ? ' · ' + esc(res.isp) : ''}`;
+}
+
+async function runIpCheck() {
+  isCheckingIp = true;
+  lastIpResult = null;
+  try {
+    lastIpResult = await api.checkPublicIp();
+  } catch (err) {
+    lastIpResult = { ok: false, error: err?.message || 'Failed' };
+  }
+  isCheckingIp = false;
+}
+
+function openVpnPopover() {
+  closeOverlays('vpn');
+  renderVpnPopover();
+  vpnPopover.classList.remove('hidden');
+}
+
+function renderVpnPopover() {
+  const vpn = config.vpn || { mode: 'off', proxyRules: '', proxyUser: '', proxyPass: '', dnsProvider: 'cloudflare' };
+  const isProxyOn = vpn.mode === 'proxy' && Boolean((vpn.proxyRules || '').trim());
+  const isDnsOn = (vpn.dnsProvider || 'cloudflare') !== 'off';
+  const badgeText = isProxyOn ? t('vpnConnected') : isDnsOn ? t('vpnDnsOnly') : t('vpnOff');
+
+  vpnPopover.innerHTML = `
+    <div class="vpn-popover-head">
+      <h3>${esc(t('vpnTitle'))}</h3>
+      <button class="icon-btn small" id="vpn-close">${ICON_SVG.close}</button>
+    </div>
+
+    <div class="vpn-status-card">
+      <div>
+        <div style="font-size:12.5px;font-weight:600">${esc(badgeText)}</div>
+        <div style="font-size:11px;color:var(--muted)">${esc(isProxyOn ? vpn.proxyRules : DNS_PROVIDERS[vpn.dnsProvider || 'cloudflare']?.label || 'System DNS')}</div>
+      </div>
+      <span class="status-pill ${isProxyOn || isDnsOn ? 'ok' : ''}">${isProxyOn ? 'VPN' : isDnsOn ? 'DoH' : 'OFF'}</span>
+    </div>
+
+    <div>
+      <span class="vpn-field-label">${esc(t('dnsLabel'))}</span>
+      <div class="qd-seg-2">
+        ${Object.entries(DNS_PROVIDERS).map(([id, meta]) => `
+          <button class="qd-chip ${(vpn.dnsProvider || 'cloudflare') === id ? 'active' : ''}" data-vp-dns="${id}" style="height:30px;font-size:11px">
+            ${esc(id === 'off' ? t('dnsOff') : meta.label.split(' ')[0])}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span class="vpn-field-label" style="margin:0">${esc(t('proxyLabel'))}</span>
+        ${toggleHtml('vp-proxy-toggle', vpn.mode === 'proxy')}
+      </div>
+      <div class="preset-row" style="margin-bottom:6px">
+        <button class="preset-chip" data-vp-preset="socks5://127.0.0.1:40000">WARP</button>
+        <button class="preset-chip" data-vp-preset="socks5://127.0.0.1:9050">Tor</button>
+        <button class="preset-chip" data-vp-preset="">Clear</button>
+      </div>
+      <input class="field-input" id="vp-proxy-url" style="height:34px;margin-bottom:6px" placeholder="${esc(t('proxyPlaceholder'))}" value="${esc(vpn.proxyRules || '')}" />
+      <div class="vpn-two-col">
+        <input class="field-input" id="vp-proxy-user" style="height:32px" placeholder="${esc(t('proxyUser'))}" value="${esc(vpn.proxyUser || '')}" />
+        <input class="field-input" id="vp-proxy-pass" type="password" style="height:32px" placeholder="${esc(t('proxyPass'))}" value="${esc(vpn.proxyPass || '')}" />
+      </div>
+    </div>
+
+    <div class="inline-row">
+      <button class="btn-primary" id="vp-save" style="flex:1;height:34px">${esc(t('saveApply'))}</button>
+      <button class="btn-secondary" id="vp-check-ip" style="height:34px">${esc(isCheckingIp ? t('checkingIp') : t('checkIp'))}</button>
+    </div>
+
+    <div class="vpn-ip-box ${lastIpResult ? '' : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
+    <div class="vpn-note">${esc(t('vpnHonestNote'))}</div>
+  `;
+
+  $('vpn-close').addEventListener('click', () => closeOverlays());
+  vpnPopover.querySelectorAll('[data-vp-dns]').forEach((b) => b.addEventListener('click', async () => {
+    config.vpn = { ...config.vpn, dnsProvider: b.getAttribute('data-vp-dns') };
+    await persistConfig(false);
+    renderVpnPopover();
+  }));
+  $('vp-proxy-toggle').addEventListener('click', async () => {
+    config.vpn = { ...config.vpn, mode: config.vpn?.mode === 'proxy' ? 'off' : 'proxy' };
+    await persistConfig(false);
+    renderVpnPopover();
+  });
+  vpnPopover.querySelectorAll('[data-vp-preset]').forEach((b) => b.addEventListener('click', () => {
+    $('vp-proxy-url').value = b.getAttribute('data-vp-preset');
+  }));
+  $('vp-save').addEventListener('click', async () => {
+    config.vpn = {
+      ...config.vpn,
+      proxyRules: $('vp-proxy-url').value.trim(),
+      proxyUser: $('vp-proxy-user').value.trim(),
+      proxyPass: $('vp-proxy-pass').value,
+    };
+    if (config.vpn.proxyRules) config.vpn.mode = 'proxy';
+    await persistConfig(true);
+    renderVpnPopover();
+  });
+  $('vp-check-ip').addEventListener('click', async () => {
+    await runIpCheck();
+    if (!vpnPopover.classList.contains('hidden')) renderVpnPopover();
+  });
+}
+
+// ===== Wire Toolbar, Menu & Keyboard Events =====
+function wireStaticControls() {
+  $('btn-min').addEventListener('click', () => api.minimize());
+  $('btn-max').addEventListener('click', () => api.maximize());
+  $('btn-close').addEventListener('click', () => api.close());
+  $('btn-new-tab').addEventListener('click', () => createTab('browser://newtab', { activate: true }));
+
+  $('btn-back').addEventListener('click', () => {
+    const tab = getActiveTab();
+    if (tab && tab.webview && !isInternalUrl(tab.url) && tab.webview.canGoBack()) tab.webview.goBack();
+  });
+  $('btn-forward').addEventListener('click', () => {
+    const tab = getActiveTab();
+    if (tab && tab.webview && !isInternalUrl(tab.url) && tab.webview.canGoForward()) tab.webview.goForward();
+  });
+  $('btn-reload').addEventListener('click', () => {
+    const tab = getActiveTab();
+    if (!tab) return;
+    const r = parseInternalRoute(tab.url);
+    if (r) renderInternalView(r);
+    else if (tab.webview) tab.webview.reload();
+  });
+  $('btn-home').addEventListener('click', () => navigateActiveTab(config.homeUrl || 'browser://newtab'));
+
+  omnibox.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      navigateActiveTab(omnibox.value);
+      omnibox.blur();
+    }
+  });
+  omnibox.addEventListener('focus', () => omnibox.select());
+
+  $('btn-star').addEventListener('click', async () => {
+    const tab = getActiveTab();
+    if (!tab || isInternalUrl(tab.url)) return;
+    const exists = bookmarks.some((b) => b.url === tab.url);
+    if (exists) {
+      bookmarks = bookmarks.filter((b) => b.url !== tab.url);
+    } else {
+      bookmarks = [{ id: 'bm-' + Date.now(), title: tab.title || tab.url, url: tab.url }, ...bookmarks];
+    }
+    await api.saveBookmarks(bookmarks);
+    renderBookmarksBar();
+    updateStarIcon();
+  });
+
+  $('btn-manage-bm').addEventListener('click', () => openInternalTab('bookmarks'));
+  $('btn-vpn-omni').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (vpnPopover.classList.contains('hidden')) openVpnPopover();
+    else closeOverlays();
+  });
+  $('btn-tb-vpn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (vpnPopover.classList.contains('hidden')) openVpnPopover();
+    else closeOverlays();
+  });
+  $('btn-tb-ext').addEventListener('click', () => openInternalTab('extensions'));
+  $('btn-tb-downloads').addEventListener('click', () => openInternalTab('downloads'));
+  $('btn-tb-settings').addEventListener('click', () => openInternalTab('settings'));
+  $('btn-tb-quick').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (quickDrawer.classList.contains('hidden')) openQuickDrawer();
+    else closeOverlays();
+  });
+
+  $('btn-menu').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = mainMenu.classList.contains('hidden');
+    closeOverlays(willOpen ? 'menu' : '');
+    mainMenu.classList.toggle('hidden', !willOpen);
+  });
+
+  quickBackdrop.addEventListener('click', () => closeOverlays());
+
+  // Store bar buttons
+  $('store-bar-manage').addEventListener('click', () => openInternalTab('extensions'));
+  $('store-bar-install').addEventListener('click', async () => {
+    const tab = getActiveTab();
+    const storeId = tab ? parseStoreExtensionUrl(tab.url) : null;
+    if (!storeId || storeInstalling) return;
+    storeInstalling = true;
+    const statusEl = $('store-bar-status');
+    statusEl.textContent = t('installing');
+    statusEl.className = 'store-bar-status';
+    statusEl.classList.remove('hidden');
+    updateStoreBar();
+    const res = await api.installStoreExtension(storeId);
+    storeInstalling = false;
+    if (res && res.ok) {
+      showToast((res.name || 'Extension') + ' ✓');
+      await refreshExtensions();
+    } else {
+      statusEl.textContent = res?.error || 'Install failed';
+      statusEl.className = 'store-bar-status err';
+      statusEl.classList.remove('hidden');
+      updateStoreBar();
+    }
+  });
+
+  // Find bar
+  const runFind = (forward = true) => {
+    const tab = getActiveTab();
+    const text = findInput.value;
+    if (!tab || !tab.webview || isInternalUrl(tab.url)) return;
+    if (!text) {
+      tab.webview.stopFindInPage('clearSelection');
+      findCount.textContent = '';
+      return;
+    }
+    tab.webview.findInPage(text, { forward, findNext: true });
+  };
+  findInput.addEventListener('input', () => runFind(true));
+  findInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runFind(!e.shiftKey);
+    if (e.key === 'Escape') closeFindBar();
+  });
+  $('find-prev').addEventListener('click', () => runFind(false));
+  $('find-next').addEventListener('click', () => runFind(true));
+  $('find-close').addEventListener('click', closeFindBar);
+
+  // Main menu controls
+  $('menu-shield-toggle').addEventListener('click', async () => {
+    const cur = config.vpn?.dnsProvider || 'cloudflare';
+    config.vpn = { ...(config.vpn || {}), dnsProvider: cur === 'off' ? 'cloudflare' : 'off' };
+    await persistConfig(false);
+  });
+
+  const adjustZoom = async (delta, reset = false) => {
+    config.zoomPercent = reset ? 100 : Math.max(50, Math.min(200, (config.zoomPercent || 100) + delta));
+    await persistConfig(false);
+  };
+  $('zoom-out').addEventListener('click', () => adjustZoom(-10));
+  $('zoom-reset').addEventListener('click', () => adjustZoom(0, true));
+  $('zoom-in').addEventListener('click', () => adjustZoom(10));
+  $('btn-fullscreen').addEventListener('click', () => { closeOverlays(); api.toggleFullscreen(); });
+
+  mainMenu.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const action = btn.getAttribute('data-action');
+      closeOverlays();
+      const active = getActiveTab();
+      switch (action) {
+        case 'new-tab': createTab('browser://newtab', { activate: true }); break;
+        case 'new-window': api.newWindow(); break;
+        case 'incognito': api.newIncognito(); break;
+        case 'history': openInternalTab('history'); break;
+        case 'downloads': openInternalTab('downloads'); break;
+        case 'bookmarks': openInternalTab('bookmarks'); break;
+        case 'extensions': openInternalTab('extensions'); break;
+        case 'vpn': openVpnPopover(); break;
+        case 'settings': openInternalTab('settings'); break;
+        case 'help': settingsSection = 'about'; openInternalTab('settings'); break;
+        case 'custom-ui': openQuickDrawer(); break;
+        case 'clear-data':
+          await api.clearBrowsingData({ history: true, downloads: true, cookies: true, cache: true });
+          showToast(t('clearConfirmToast'));
+          break;
+        case 'save-screenshot': {
+          const r = await api.saveScreenshot();
+          if (r && r.ok) showToast('PNG saved');
+          break;
+        }
+        case 'save-pdf': {
+          const r = await api.savePdf();
+          if (r && r.ok) showToast('PDF saved');
+          break;
+        }
+        case 'save-html': {
+          const r = await api.saveHtml();
+          if (r && r.ok) showToast('HTML saved');
+          break;
+        }
+        case 'find': openFindBar(); break;
+        case 'print':
+          if (active && active.webview && !isInternalUrl(active.url)) active.webview.print();
+          else window.print();
+          break;
+        case 'devtools':
+          if (active && active.webview && !isInternalUrl(active.url)) active.webview.openDevTools();
+          break;
+        case 'translate':
+          if (active && !isInternalUrl(active.url)) {
+            const target = config.language === 'ar' ? 'ar' : 'en';
+            navigateActiveTab('https://translate.google.com/translate?sl=auto&tl=' + target + '&u=' + encodeURIComponent(active.url));
+          }
+          break;
+        case 'exit': api.quitApp(); break;
+      }
+    });
+  });
+
+  // Close popovers on outside click
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#main-menu') && !e.target.closest('#btn-menu')) {
+      mainMenu.classList.add('hidden');
+    }
+    if (!e.target.closest('#vpn-popover') && !e.target.closest('#btn-vpn-omni') && !e.target.closest('#btn-tb-vpn') && !e.target.closest('#qd-open-vpn')) {
+      vpnPopover.classList.add('hidden');
+    }
+  });
+
+  window.addEventListener('resize', hideTabPreview);
+  systemThemeMq.addEventListener('change', () => {
+    if (config.theme === 'system') applyAppearance();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.key.toLowerCase() === 't') { e.preventDefault(); createTab('browser://newtab', { activate: true }); }
+    else if (ctrl && e.key.toLowerCase() === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
+    else if (ctrl && e.key.toLowerCase() === 'l') { e.preventDefault(); omnibox.focus(); omnibox.select(); }
+    else if (ctrl && e.key.toLowerCase() === 'r') { e.preventDefault(); $('btn-reload').click(); }
+    else if (ctrl && e.key.toLowerCase() === 'h') { e.preventDefault(); openInternalTab('history'); }
+    else if (ctrl && e.key.toLowerCase() === 'j') { e.preventDefault(); openInternalTab('downloads'); }
+    else if (ctrl && e.key.toLowerCase() === 'b') { e.preventDefault(); openInternalTab('bookmarks'); }
+    else if (ctrl && e.key.toLowerCase() === 'f') { e.preventDefault(); openFindBar(); }
+    else if (ctrl && e.key === ',') { e.preventDefault(); openInternalTab('settings'); }
+    else if (ctrl && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); openInternalTab('extensions'); }
+    else if (e.key === 'F11') { e.preventDefault(); api.toggleFullscreen(); }
+    else if (e.key === 'Escape') { closeOverlays(); closeFindBar(); hideTabPreview(); }
+  });
+
+  // Main-process extension & download events
+  api.onExtensionsUpdated(() => refreshExtensions());
+  api.onDownloadsUpdated(() => {
+    const active = getActiveTab();
+    if (active && parseInternalRoute(active.url) === 'downloads') renderDownloadsPage();
+  });
+  api.onCreateTabFromExtension((payload) => {
+    if (!payload || !payload.url) return;
+    createTab(payload.url, { activate: payload.active !== false, extRequestId: payload.requestId || null });
+  });
+  api.onSelectTabFromExtension((wcId) => {
+    const found = tabs.find((x) => x.wcId === wcId);
+    if (found) activateTab(found.id);
+  });
+  api.onRemoveTabFromExtension((wcId) => {
+    const found = tabs.find((x) => x.wcId === wcId);
+    if (found) closeTab(found.id);
+  });
+}
+
+function openFindBar() {
+  findBar.classList.remove('hidden');
+  findInput.focus();
+  findInput.select();
+}
+
+function closeFindBar() {
+  findBar.classList.add('hidden');
+  const tab = getActiveTab();
+  if (tab && tab.webview && !isInternalUrl(tab.url)) {
+    try { tab.webview.stopFindInPage('clearSelection'); } catch {}
+  }
+  findCount.textContent = '';
+}
+
+// ===== Boot =====
+async function init() {
+  appInfo = await api.getAppInfo();
+  const loaded = await api.getConfig();
+  config = {
+    ...config,
+    ...loaded,
+    vpn: { ...config.vpn, ...(loaded.vpn || {}) },
+    privacy: { ...config.privacy, ...(loaded.privacy || {}) },
+    performance: { ...config.performance, ...(loaded.performance || {}) },
+    shortcuts: Array.isArray(loaded.shortcuts) && loaded.shortcuts.length ? loaded.shortcuts : DEFAULT_SHORTCUTS,
+  };
+  applyAppearance();
+  wireStaticControls();
+  await Promise.all([refreshBookmarks(), refreshExtensions()]);
+
+  const startUrl = config.startupBehavior === 'home' && config.homeUrl
+    ? config.homeUrl
+    : 'browser://newtab';
+  createTab(startUrl, { activate: true });
+}
+
+init();
