@@ -1,6 +1,7 @@
-const { app, BrowserWindow, dialog, ipcMain, session, shell, webContents } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session, shell, webContents } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const net = require('node:net');
 const JSZip = require('jszip');
 const { ElectronChromeExtensions } = require('electron-chrome-extensions');
 const {
@@ -9,8 +10,8 @@ const {
   uninstallExtension: uninstallCwsExtension,
 } = require('electron-chrome-web-store');
 
-const APP_VERSION = '2.1.0';
-const APP_BUILD = 7;
+const APP_VERSION = '2.2.0';
+const APP_BUILD = 8;
 
 const CHROME_VERSION = process.versions.chrome || '148.0.0.0';
 const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '148';
@@ -87,14 +88,56 @@ const trackedTabs = new Map();
 const pendingExtTabs = new Map();
 const openExtWindows = new Map();
 
+function parseProxyEndpoint(proxyRules) {
+  const raw = String(proxyRules || '').trim();
+  if (!raw) return null;
+  const first = raw.split(';')[0].trim().replace(/^(?:http|https)=/i, '');
+  const withScheme = /^[a-z0-9]+:\/\//i.test(first) ? first : 'http://' + first;
+  try {
+    const u = new URL(withScheme);
+    const defaultPort =
+      u.protocol === 'https:' ? 443 : u.protocol.startsWith('socks') ? 1080 : 80;
+    return {
+      host: u.hostname,
+      port: Number(u.port || defaultPort),
+      raw,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function checkTcpReachable(host, port, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    if (!host || !port || Number.isNaN(port)) return resolve(false);
+    let done = false;
+    const socket = net.createConnection({ host, port });
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      try { socket.destroy(); } catch {}
+      resolve(ok);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => finish(true));
+    socket.once('timeout', () => finish(false));
+    socket.once('error', () => finish(false));
+  });
+}
+
 async function applyNetworkPrivacy(cfg) {
   const vpn = cfg?.vpn || {};
-  // Real Encrypted DNS-over-HTTPS (DoH) built directly into Chromium
+  let proxyApplied = false;
+  let proxyError = null;
+
+  // Real Encrypted DNS-over-HTTPS (DoH) built directly into Chromium.
+  // Use 'automatic' so DNS is encrypted whenever reachable and never stalls
+  // page loads/clicks if an ISP or firewall blocks strict DoH endpoints.
   try {
     const provider = vpn.dnsProvider || 'cloudflare';
     if (provider !== 'off' && DOH_SERVERS[provider]) {
       app.configureHostResolver({
-        secureDnsMode: 'secure',
+        secureDnsMode: 'automatic',
         secureDnsServers: DOH_SERVERS[provider],
       });
     } else {
@@ -104,20 +147,137 @@ async function applyNetworkPrivacy(cfg) {
     console.warn('DoH config warning:', err.message);
   }
 
-  // Real Proxy / VPN Tunnel routing via Electron session.setProxy
+  // Real Proxy / VPN Tunnel routing via Electron session.setProxy.
+  // Probe TCP reachability FIRST so enabling an offline local proxy (like Tor 9050
+  // or WARP 40000 when not running) NEVER breaks internet connectivity.
   try {
     if (vpn.mode === 'proxy' && vpn.proxyRules && vpn.proxyRules.trim()) {
-      await session.defaultSession.setProxy({
-        mode: 'fixed_servers',
-        proxyRules: vpn.proxyRules.trim(),
-        proxyBypassRules: '<local>',
-      });
+      const endpoint = parseProxyEndpoint(vpn.proxyRules);
+      if (!endpoint) {
+        await session.defaultSession.setProxy({ mode: 'direct' });
+        proxyError = 'Invalid proxy URL format. Use socks5://host:port or http://host:port.';
+      } else {
+        const reachable = await checkTcpReachable(endpoint.host, endpoint.port, 1600);
+        if (!reachable) {
+          await session.defaultSession.setProxy({ mode: 'direct' });
+          proxyError =
+            'Cannot reach proxy ' +
+            endpoint.host +
+            ':' +
+            endpoint.port +
+            '. Make sure Tor, Cloudflare WARP, or your VPN proxy server is running first. Direct connection kept active.';
+        } else {
+          await session.defaultSession.setProxy({
+            mode: 'fixed_servers',
+            proxyRules: endpoint.raw,
+            proxyBypassRules: '<local>',
+          });
+          proxyApplied = true;
+        }
+      }
     } else {
       await session.defaultSession.setProxy({ mode: 'direct' });
     }
   } catch (err) {
     console.warn('Proxy config warning:', err.message);
+    proxyError = err?.message || 'Proxy configuration failed.';
   }
+
+  return { ok: !proxyError, proxyApplied, proxyError };
+}
+
+function attachContextMenu(wc, { isWebview = false } = {}) {
+  if (!wc || wc.isDestroyed()) return;
+  wc.on('context-menu', (event, params) => {
+    if (wc.isDestroyed()) return;
+    const isAr = (loadConfig().language || 'en') === 'ar';
+    const template = [];
+
+    if (params.linkURL && /^https?:\/\//i.test(params.linkURL)) {
+      template.push({
+        label: isAr ? 'فتح الرابط في لسان جديد' : 'Open Link in New Tab',
+        click: () => {
+          const primary = findPrimaryWindow();
+          if (primary && !primary.isDestroyed() && !primary.webContents.isDestroyed()) {
+            primary.webContents.send('tabs:createFromExtension', {
+              requestId: null,
+              url: params.linkURL,
+              active: true,
+            });
+          }
+        },
+      });
+      template.push({
+        label: isAr ? 'نسخ عنوان الرابط' : 'Copy Link Address',
+        click: () => clipboard.writeText(params.linkURL),
+      });
+      template.push({ type: 'separator' });
+    }
+
+    if (isWebview) {
+      template.push(
+        {
+          label: isAr ? 'رجوع' : 'Back',
+          enabled: wc.navigationHistory ? wc.navigationHistory.canGoBack() : wc.canGoBack(),
+          click: () => { if (!wc.isDestroyed()) wc.goBack(); },
+        },
+        {
+          label: isAr ? 'تقدم' : 'Forward',
+          enabled: wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward(),
+          click: () => { if (!wc.isDestroyed()) wc.goForward(); },
+        },
+        {
+          label: isAr ? 'إعادة التحميل' : 'Reload',
+          click: () => { if (!wc.isDestroyed()) wc.reload(); },
+        },
+        { type: 'separator' }
+      );
+    }
+
+    if (params.isEditable) {
+      template.push(
+        { label: isAr ? 'تراجع' : 'Undo', role: 'undo', enabled: params.editFlags.canUndo },
+        { label: isAr ? 'إعادة' : 'Redo', role: 'redo', enabled: params.editFlags.canRedo },
+        { type: 'separator' },
+        { label: isAr ? 'قص' : 'Cut', role: 'cut', enabled: params.editFlags.canCut },
+        { label: isAr ? 'نسخ' : 'Copy', role: 'copy', enabled: params.editFlags.canCopy },
+        { label: isAr ? 'لصق' : 'Paste', role: 'paste', enabled: params.editFlags.canPaste },
+        { label: isAr ? 'تحديد الكل' : 'Select All', role: 'selectAll', enabled: params.editFlags.canSelectAll },
+        { type: 'separator' }
+      );
+    } else if (params.selectionText) {
+      template.push(
+        { label: isAr ? 'نسخ' : 'Copy', role: 'copy' },
+        { type: 'separator' }
+      );
+    }
+
+    if (params.mediaType === 'image' && params.srcURL) {
+      template.push({
+        label: isAr ? 'نسخ رابط الصورة' : 'Copy Image Address',
+        click: () => clipboard.writeText(params.srcURL),
+      });
+      template.push({ type: 'separator' });
+    }
+
+    template.push({
+      label: isAr ? 'فحص العنصر (DevTools)' : 'Inspect Element',
+      click: () => {
+        if (!wc.isDestroyed()) {
+          wc.inspectElement(params.x, params.y);
+          if (!wc.isDevToolsOpened()) wc.openDevTools({ mode: 'bottom' });
+        }
+      },
+    });
+
+    const hostWin = BrowserWindow.fromWebContents(wc.hostWebContents || wc);
+    const menu = Menu.buildFromTemplate(template);
+    if (hostWin && !hostWin.isDestroyed()) {
+      menu.popup({ window: hostWin });
+    } else {
+      menu.popup();
+    }
+  });
 }
 
 function broadcast(channel, payload) {
@@ -257,7 +417,10 @@ function openExtensionPageWindow(targetUrl, { title = 'Extension', parentWin = n
   if (key) {
     const existing = openExtWindows.get(key);
     if (existing && !existing.isDestroyed()) {
+      if (existing.isMinimized()) existing.restore();
+      existing.show();
       existing.focus();
+      try { existing.moveTop(); } catch {}
       return existing;
     }
   }
@@ -292,6 +455,9 @@ function openExtensionPageWindow(targetUrl, { title = 'Extension', parentWin = n
   extWin.setMenuBarVisibility(false);
 
   const winWc = extWin.webContents;
+  winWc.setUserAgent(CHROME_UA);
+  attachContextMenu(winWc, { isWebview: true });
+
   if (chromeExtensions && !isPopup) {
     try {
       chromeExtensions.addTab(winWc, extWin);
@@ -306,8 +472,10 @@ function openExtensionPageWindow(targetUrl, { title = 'Extension', parentWin = n
     }
     if (url.startsWith('http://') || url.startsWith('https://')) {
       const primary = findPrimaryWindow();
-      if (primary) {
-        primary.webContents.send('tabs:createFromExtension', { requestId: null, url, active: true });
+      if (primary && !primary.isDestroyed() && primary.webContents && !primary.webContents.isDestroyed()) {
+        try {
+          primary.webContents.send('tabs:createFromExtension', { requestId: null, url, active: true });
+        } catch {}
       } else {
         shell.openExternal(url);
       }
@@ -575,6 +743,9 @@ async function setupChromeExtensionSystem() {
           },
           timer,
         });
+        if (hostWin.isDestroyed() || !hostWin.webContents || hostWin.webContents.isDestroyed()) {
+          return reject(new Error('Host window destroyed'));
+        }
         hostWin.webContents.send('tabs:createFromExtension', {
           requestId,
           url: targetUrl,
@@ -583,14 +754,28 @@ async function setupChromeExtensionSystem() {
       });
     },
     selectTab(tab, browserWindow) {
-      if (browserWindow && !browserWindow.isDestroyed()) {
-        browserWindow.show();
-        browserWindow.webContents.send('tabs:selectFromExtension', tab.id);
+      if (
+        browserWindow &&
+        !browserWindow.isDestroyed() &&
+        browserWindow.webContents &&
+        !browserWindow.webContents.isDestroyed()
+      ) {
+        try {
+          browserWindow.show();
+          browserWindow.webContents.send('tabs:selectFromExtension', tab.id);
+        } catch {}
       }
     },
     removeTab(tab, browserWindow) {
-      if (browserWindow && !browserWindow.isDestroyed()) {
-        browserWindow.webContents.send('tabs:removeFromExtension', tab.id);
+      if (
+        browserWindow &&
+        !browserWindow.isDestroyed() &&
+        browserWindow.webContents &&
+        !browserWindow.webContents.isDestroyed()
+      ) {
+        try {
+          browserWindow.webContents.send('tabs:removeFromExtension', tab.id);
+        } catch {}
       }
     },
     async createWindow(details) {
@@ -607,9 +792,11 @@ async function setupChromeExtensionSystem() {
     },
   });
 
-  // Track every normal <webview> tab automatically inside ElectronChromeExtensions
+  // Track every normal <webview> tab automatically & attach native right-click menu
   app.on('web-contents-created', (_, wc) => {
     if (wc.getType() !== 'webview') return;
+    attachContextMenu(wc, { isWebview: true });
+
     const hostWc = wc.hostWebContents;
     const hostWin = hostWc ? BrowserWindow.fromWebContents(hostWc) : null;
     if (!hostWin || hostWin.isDestroyed()) return;
@@ -657,7 +844,6 @@ function createBrowserWindow({ incognito = false } = {}) {
     title: incognito ? 'Desktop Browser (Incognito)' : config.browserName || 'Desktop Browser',
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundMaterial: process.platform === 'win32' ? 'mica' : undefined,
     backgroundColor: config.theme === 'dark' || incognito ? '#111318' : '#F3F5F8',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -669,6 +855,8 @@ function createBrowserWindow({ incognito = false } = {}) {
   });
 
   const wcId = win.webContents.id;
+  attachContextMenu(win.webContents, { isWebview: false });
+
   const partition = incognito
     ? 'incognito-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)
     : '';
@@ -749,14 +937,40 @@ function registerIpc() {
   ipcMain.handle('config:get', () => loadConfig());
   ipcMain.handle('config:save', async (_, nextConfig) => {
     saveConfig(nextConfig);
-    await applyNetworkPrivacy(nextConfig);
-    return true;
+    const netResult = await applyNetworkPrivacy(nextConfig);
+    return netResult;
   });
   ipcMain.handle('config:reset', async () => {
     const defaults = JSON.parse(fs.readFileSync(bundledConfigPath, 'utf8'));
     saveConfig(defaults);
     await applyNetworkPrivacy(defaults);
     return defaults;
+  });
+
+  ipcMain.handle('vpn:testDns', async () => {
+    const cfg = loadConfig();
+    const provider = cfg?.vpn?.dnsProvider || 'cloudflare';
+    if (provider === 'off' || !DOH_SERVERS[provider]) {
+      return { ok: false, provider: 'off', error: 'Encrypted DNS is turned off.' };
+    }
+    const endpoint = DOH_SERVERS[provider][0] + '?name=example.com&type=A';
+    const start = Date.now();
+    try {
+      const res = await fetch(endpoint, {
+        headers: { Accept: 'application/dns-json' },
+      });
+      if (!res.ok) return { ok: false, provider, error: 'HTTP ' + res.status };
+      const data = await res.json();
+      const answer = Array.isArray(data.Answer) ? data.Answer.find((a) => a.type === 1) : null;
+      return {
+        ok: true,
+        provider,
+        latencyMs: Date.now() - start,
+        resolvedIp: answer?.data || 'OK',
+      };
+    } catch (err) {
+      return { ok: false, provider, error: err?.message || 'DoH endpoint unreachable' };
+    }
   });
 
   ipcMain.handle('vpn:checkIp', async () => {
@@ -775,7 +989,15 @@ function registerIpc() {
         isp: data.connection?.isp || data.connection?.org || '',
       };
     } catch (err) {
-      return { ok: false, error: err?.message || 'Connection failed' };
+      const msg = err?.message || 'Connection failed';
+      if (msg.includes('ERR_PROXY_CONNECTION_FAILED')) {
+        return {
+          ok: false,
+          proxyFailed: true,
+          error: 'Proxy connection failed. The configured VPN/proxy server is offline or unreachable.',
+        };
+      }
+      return { ok: false, error: msg };
     }
   });
 
@@ -915,6 +1137,8 @@ function registerIpc() {
       const { popupPath, optionsPath } = getExtensionUiPaths(manifest);
       const rawDesc = resolveLocalizedMsg(manifest.description, ext.path, manifest.default_locale);
       const description = rawDesc.startsWith('__MSG_') ? '' : rawDesc;
+      const perms = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+      const usesDnr = perms.some((p) => String(p).startsWith('declarativeNetRequest'));
       return {
         id: ext.id,
         name: ext.name,
@@ -923,9 +1147,64 @@ function registerIpc() {
         storeId,
         hasPopup: Boolean(popupPath),
         hasOptions: Boolean(optionsPath),
+        usesDnr,
         iconDataUrl: readExtensionIconDataUrl(ext.path, manifest),
       };
     });
+  });
+
+  ipcMain.handle('extensions:menu', (e, id) => {
+    const ext = getExtApi(session.defaultSession).getAllExtensions().find((item) => item.id === id);
+    if (!ext) return { ok: false };
+    const senderWin = getSenderWin(e);
+    const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
+    const isAr = (loadConfig().language || 'en') === 'ar';
+    const template = [];
+    if (popupPath) {
+      template.push({
+        label: isAr ? 'فتح الإضافة' : 'Open Popup',
+        click: () => openExtensionWindow(senderWin, ext, popupPath, 'popup'),
+      });
+    }
+    if (optionsPath) {
+      template.push({
+        label: isAr ? 'الإعدادات' : 'Settings / Options',
+        click: () => openExtensionWindow(senderWin, ext, optionsPath, 'options'),
+      });
+    }
+    if (optionsPath || popupPath) {
+      template.push({
+        label: isAr ? 'فحص (DevTools)' : 'Inspect (DevTools)',
+        click: () => {
+          const page = optionsPath || popupPath;
+          const targetUrl = 'chrome-extension://' + ext.id + '/' + page;
+          const extWin = openExtensionPageWindow(targetUrl, {
+            title: ext.name + ' — DevTools',
+            parentWin: senderWin,
+            isPopup: false,
+            key: 'options:' + ext.id,
+          });
+          extWin.webContents.openDevTools({ mode: 'bottom' });
+        },
+      });
+      template.push({ type: 'separator' });
+    }
+    template.push({
+      label: isAr ? 'إدارة الإضافات' : 'Manage Extensions',
+      click: () => {
+        if (senderWin && !senderWin.isDestroyed() && !senderWin.webContents.isDestroyed()) {
+          senderWin.webContents.send('tabs:createFromExtension', {
+            requestId: null,
+            url: 'browser://extensions',
+            active: true,
+          });
+        }
+      },
+    });
+    const menu = Menu.buildFromTemplate(template);
+    if (senderWin && !senderWin.isDestroyed()) menu.popup({ window: senderWin });
+    else menu.popup();
+    return { ok: true };
   });
 
   ipcMain.handle('extensions:openPopup', (e, id) => {

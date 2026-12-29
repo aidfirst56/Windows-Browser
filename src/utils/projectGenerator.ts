@@ -13,8 +13,8 @@ export function buildWindowsProjectFiles(settings: BrowserSettings): ProjectFile
     {
       name: 'desktop-chromium-browser',
       productName: 'DesktopBrowser',
-      version: '2.1.0',
-      buildNumber: 7,
+      version: '2.2.0',
+      buildNumber: 8,
       description: 'Windows Chromium desktop browser built with Electron.',
       author: 'DesktopBrowser',
       main: 'main.js',

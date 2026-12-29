@@ -73,27 +73,23 @@ svg {
 .brand-chip {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
   height: 30px;
-  padding: 0 8px 0 4px;
+  padding: 0 4px;
   margin-bottom: 3px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
   flex-shrink: 0;
 }
 .brand-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
   background: var(--accent);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.brand-dot svg { width: 13px; height: 13px; }
+.brand-dot svg { width: 11px; height: 11px; }
 
 .incognito-badge {
   background: #334155;
@@ -110,6 +106,7 @@ svg {
   display: flex;
   align-items: flex-end;
   gap: 3px;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -119,18 +116,19 @@ svg {
 
 .tab-item {
   height: 34px;
-  min-width: 130px;
+  flex: 1 1 0;
+  min-width: 90px;
   max-width: 220px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   padding: 0 10px;
   border-radius: 10px 10px 0 0;
   color: var(--muted);
   font-size: 12px;
   cursor: default;
   transition: background 0.12s, color 0.12s;
-  flex-shrink: 0;
+  overflow: hidden;
 }
 .tab-item:hover { background: var(--hover); color: var(--text); }
 .tab-item.active {
@@ -316,6 +314,8 @@ svg {
   transition: background 0.12s;
 }
 .icon-btn:hover { background: var(--hover); }
+.icon-btn:disabled { opacity: 0.36; }
+.icon-btn:disabled:hover { background: transparent; }
 .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
 .icon-btn.small { width: 26px; height: 26px; }
 .icon-btn.vpn-on { color: var(--success); background: rgba(22, 163, 74, 0.12); }
@@ -1488,4 +1488,18 @@ body.compact .bookmarks-bar { min-height: 27px; padding: 2px 10px; }
   margin-top: 6px;
 }
 .list-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.vpn-ip-box.err { color: var(--danger); background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.25); }
+.vpn-ip-box.ok { color: var(--success); background: rgba(22, 163, 74, 0.08); border: 1px solid rgba(22, 163, 74, 0.25); }
+.dnr-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  white-space: nowrap;
+}
+[data-theme="dark"] .dnr-badge { color: #fbbf24; }
+.tab-add { flex-shrink: 0; }
+
 

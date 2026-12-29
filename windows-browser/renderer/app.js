@@ -97,6 +97,9 @@ const I18N = {
     saveApply: 'Save & Apply',
     checkIp: 'Check Public IP',
     checkingIp: 'Checking...',
+    testDns: 'Test Encrypted DNS',
+    testingDns: 'Testing DNS...',
+    dnsOkPrefix: 'DoH Active',
     dnsLabel: 'Encrypted DNS (DoH)',
     dnsDesc: 'Encrypts domain lookups natively inside Chromium with zero extra setup.',
     dnsOff: 'Off',
@@ -125,7 +128,8 @@ const I18N = {
     remove: 'Remove',
     noExtensions: 'No extensions installed yet. Open the Chrome Web Store or load an unpacked folder.',
     extCompatNote:
-      'Native chrome.webRequest access is enabled (global request interception is disabled so ad blockers and privacy extensions keep working properly). Use Inspect to open DevTools on any extension page.',
+      'Native chrome.webRequest access is enabled (no global request hijacking). Note: Electron does not fully implement Chrome Manifest V3 declarativeNetRequest, so extensions marked MV3 DNR (such as uBlock Origin Lite) may show incomplete popups or dashboards compared to Google Chrome.',
+    mv3Badge: 'MV3 DNR',
     clearAll: 'Clear All',
     showInFolder: 'Show in Folder',
     noDownloads: 'No downloads recorded yet.',
@@ -238,6 +242,9 @@ const I18N = {
     saveApply: 'حفظ وتطبيق',
     checkIp: 'فحص عنوان IP',
     checkingIp: 'جاري الفحص...',
+    testDns: 'اختبار تشفير DNS',
+    testingDns: 'جاري الاختبار...',
+    dnsOkPrefix: 'DoH يعمل',
     dnsLabel: 'نظام DNS المشفر (DoH)',
     dnsDesc: 'يشفّر استعلامات النطاقات مباشرة داخل كروميوم بدون أي إعداد إضافي.',
     dnsOff: 'إيقاف',
@@ -266,7 +273,8 @@ const I18N = {
     remove: 'إزالة',
     noExtensions: 'لا توجد إضافات مثبتة بعد. افتح متجر كروم أو حمّل مجلداً محلياً.',
     extCompatNote:
-      'تم تفعيل الوصول المباشر لـ chrome.webRequest بدون اعتراض عام للطلبات حتى تعمل إضافات حجب الإعلانات وصفحات إعداداتها بشكل سليم. استخدم زر فحص لفتح أدوات المطور لأي إضافة.',
+      'تم تفعيل الوصول المباشر لـ chrome.webRequest بدون اعتراض عام للطلبات. تنويه مهم: بيئة Electron لا تدعم واجهة Manifest V3 المسماة declarativeNetRequest بالكامل مثل متصفح Google Chrome، لذلك قد تظهر الإضافات التي تحمل وسم MV3 DNR (مثل uBlock Origin Lite) بنوافذ أو صفحات إعدادات ناقصة.',
+    mv3Badge: 'MV3 DNR',
     clearAll: 'مسح الكل',
     showInFolder: 'عرض في المجلد',
     noDownloads: 'لا توجد تنزيلات مسجلة بعد.',
@@ -362,7 +370,7 @@ let config = {
   privacy: { adBlockerEnabled: false, privacyLevel: 'standard', blockThirdPartyCookies: true, httpsOnly: true, doNotTrack: true },
   performance: { memorySaver: true, hardwareAcceleration: true, smoothScrolling: true, preloadPages: false },
 };
-let appInfo = { version: '2.1.0', build: 7, chromium: '', electron: '', platform: 'win32', incognito: false, partition: '' };
+let appInfo = { version: '2.2.0', build: 8, chromium: '', electron: '', platform: 'win32', incognito: false, partition: '' };
 let bookmarks = [];
 let extensionsCache = [];
 let tabs = [];
@@ -375,8 +383,12 @@ let ntpClockTimer = null;
 let showAddShortcutForm = false;
 let toastTimer = null;
 let lastIpResult = null;
+let lastDnsResult = null;
+let lastProxyError = null;
 let isCheckingIp = false;
+let isTestingDns = false;
 let storeInstalling = false;
+let storeBarError = '';
 let hoverPreviewTimer = null;
 let hoverPreviewTabId = null;
 const tabPreviewCache = new Map();
@@ -526,9 +538,19 @@ function closeOverlays(except = '') {
 
 // ===== Config & Theme =====
 async function persistConfig(showNotice = false) {
-  await api.saveConfig(config);
+  const res = await api.saveConfig(config);
+  if (res && res.proxyError) {
+    lastProxyError = res.proxyError;
+    config.vpn = { ...(config.vpn || {}), mode: 'off' };
+    await api.saveConfig(config);
+    applyAppearance();
+    showToast(res.proxyError);
+    return res;
+  }
+  lastProxyError = null;
   applyAppearance();
   if (showNotice) showToast(t('configSaved'));
+  return res;
 }
 
 function applyAppearance() {
@@ -540,7 +562,8 @@ function applyAppearance() {
   document.body.classList.toggle('compact', Boolean(config.compactMode));
   document.documentElement.style.setProperty('--accent', config.accentColor || '#2563EB');
 
-  $('brand-chip-text').textContent = config.browserName || 'Desktop Browser';
+  const brandTextEl = $('brand-chip-text');
+  if (brandTextEl) brandTextEl.textContent = config.browserName || 'Desktop Browser';
   document.title = appInfo.incognito ? `${config.browserName} (Incognito)` : config.browserName;
   $('incognito-badge').classList.toggle('hidden', !appInfo.incognito);
 
@@ -628,14 +651,22 @@ function renderToolbarExtensions() {
   extensionsCache.forEach((ext) => {
     const btn = document.createElement('button');
     btn.className = 'ext-tb-btn';
-    btn.title = ext.name;
+    btn.title = ext.name + (ext.usesDnr ? ' (MV3 DNR)' : '');
     btn.innerHTML = ext.iconDataUrl
       ? `<img src="${ext.iconDataUrl}" alt="${esc(ext.name)}" />`
       : ICON_SVG.puzzle;
-    btn.addEventListener('click', () => {
-      if (ext.hasPopup) api.openExtensionPopup(ext.id);
-      else if (ext.hasOptions) api.openExtensionOptions(ext.id);
-      else navigateActiveTab('browser://extensions');
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      let res = null;
+      if (ext.hasPopup) res = await api.openExtensionPopup(ext.id);
+      else if (ext.hasOptions) res = await api.openExtensionOptions(ext.id);
+      else { openInternalTab('extensions'); return; }
+      if (res && !res.ok && res.error) showToast(res.error);
+    });
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      api.showExtensionMenu(ext.id);
     });
     wrap.appendChild(btn);
   });
@@ -653,36 +684,28 @@ async function refreshExtensions() {
 }
 
 function updateStoreBar() {
+  // Keep Chrome Web Store clean by default since the native "Add to Chrome" button
+  // works directly via electron-chrome-web-store. Only display the bar during an
+  // active install or to report an error.
+  if (!storeInstalling && !storeBarError) {
+    storeBar.classList.add('hidden');
+    return;
+  }
   const tab = getActiveTab();
   const storeId = tab && !isInternalUrl(tab.url) ? parseStoreExtensionUrl(tab.url) : null;
-  if (!storeId) {
+  if (!storeId && !storeBarError) {
     storeBar.classList.add('hidden');
     return;
   }
   storeBar.classList.remove('hidden');
-  const installed = extensionsCache.find((e) => e.storeId === storeId);
-  $('store-bar-title').textContent = installed ? installed.name : t('storeBarTitle');
-  $('store-bar-sub').textContent = installed ? `${storeId} · v${installed.version}` : `${t('storeBarSub')} (${storeId})`;
+  $('store-bar-title').textContent = t('storeBarTitle');
+  $('store-bar-sub').textContent = storeBarError || t('installing');
   const statusEl = $('store-bar-status');
-  const manageBtn = $('store-bar-manage');
-  const installBtn = $('store-bar-install');
-
-  if (installed) {
-    statusEl.textContent = t('storeBarInstalled');
-    statusEl.className = 'store-bar-status ok';
-    statusEl.classList.remove('hidden');
-    manageBtn.textContent = t('storeBarManage');
-    manageBtn.classList.remove('hidden');
-    installBtn.classList.add('hidden');
-  } else {
-    if (!storeInstalling) {
-      statusEl.classList.add('hidden');
-    }
-    manageBtn.classList.add('hidden');
-    installBtn.textContent = storeInstalling ? t('installing') : t('storeBarInstall');
-    installBtn.disabled = storeInstalling;
-    installBtn.classList.remove('hidden');
-  }
+  statusEl.textContent = storeBarError || t('installing');
+  statusEl.className = 'store-bar-status ' + (storeBarError ? 'err' : '');
+  statusEl.classList.remove('hidden');
+  $('store-bar-manage').classList.toggle('hidden', !storeBarError);
+  $('store-bar-install').classList.add('hidden');
 }
 
 // ===== Tab Management (Lazy Webview + Internal Full-Page Views) =====
@@ -716,7 +739,14 @@ function attachWebviewToTab(tab, initialUrl, extRequestId = null) {
       api.notifyExtTabCreated(extRequestId, tab.wcId);
       extRequestId = null;
     }
-    if (tab.id === activeTabId) notifyActiveTabToExtensions();
+    if (tab.id === activeTabId) {
+      notifyActiveTabToExtensions();
+      updateNavButtons();
+    }
+  });
+
+  wv.addEventListener('did-stop-loading', () => {
+    if (tab.id === activeTabId) updateNavButtons();
   });
 
   wv.addEventListener('page-title-updated', (e) => {
@@ -886,7 +916,20 @@ function syncChromeToActiveTab() {
   }
 
   updateStarIcon();
+  updateNavButtons();
   updateStoreBar();
+}
+
+function updateNavButtons() {
+  const tab = getActiveTab();
+  let canBack = false;
+  let canFwd = false;
+  if (tab && tab.webview && tab.domReady && !isInternalUrl(tab.url)) {
+    try { canBack = tab.webview.canGoBack(); } catch {}
+    try { canFwd = tab.webview.canGoForward(); } catch {}
+  }
+  $('btn-back').disabled = !canBack;
+  $('btn-forward').disabled = !canFwd;
 }
 
 function renderTabs() {
@@ -956,7 +999,7 @@ function scheduleTabPreview(tab, el) {
     }
     tabPreview.classList.remove('hidden');
 
-    if (tab.wcId) {
+    if (tab.wcId && tab.domReady && tab.id !== activeTabId) {
       const dataUrl = await api.captureTabPreview(tab.wcId);
       if (dataUrl) {
         tabPreviewCache.set(tab.id, dataUrl);
@@ -965,7 +1008,7 @@ function scheduleTabPreview(tab, el) {
         }
       }
     }
-  }, 180);
+  }, 350);
 }
 
 function hideTabPreview() {
@@ -1372,7 +1415,10 @@ function renderSettingsSection() {
     main.innerHTML = `
       <div class="page-head"><div><h1>${esc(t('vpnTitle'))}</h1></div></div>
       <div class="section-block">
-        <div class="section-label">${esc(t('dnsLabel'))}</div>
+        <div class="inline-row" style="justify-content:space-between">
+          <div class="section-label">${esc(t('dnsLabel'))}</div>
+          <button class="btn-secondary" id="set-test-dns" style="height:30px;padding:0 12px">${esc(isTestingDns ? t('testingDns') : t('testDns'))}</button>
+        </div>
         <div class="card-grid-4">
           ${Object.entries(DNS_PROVIDERS).map(([id, meta]) => `
             <button class="choice-card ${(vpn.dnsProvider || 'cloudflare') === id ? 'active' : ''}" data-dns="${id}">
@@ -1381,6 +1427,7 @@ function renderSettingsSection() {
             </button>
           `).join('')}
         </div>
+        <div id="set-dns-out" class="vpn-ip-box ${lastDnsResult ? (lastDnsResult.ok ? 'ok' : 'err') : 'hidden'}">${formatDnsHtml(lastDnsResult)}</div>
       </div>
       <div class="setting-group">
         <div class="setting-row">
@@ -1390,7 +1437,7 @@ function renderSettingsSection() {
         <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px">
           <div class="preset-row">
             <span class="vpn-field-label" style="margin:0;align-self:center">${esc(t('proxyPresets'))}:</span>
-            <button class="preset-chip" data-preset="socks5://127.0.0.1:40000">Cloudflare WARP</button>
+            <button class="preset-chip" data-preset="socks5://127.0.0.1:40000">Cloudflare WARP (40000)</button>
             <button class="preset-chip" data-preset="socks5://127.0.0.1:9050">Tor (9050)</button>
             <button class="preset-chip" data-preset="">Clear</button>
           </div>
@@ -1403,7 +1450,8 @@ function renderSettingsSection() {
             <button class="btn-primary" id="set-vpn-save">${esc(t('saveApply'))}</button>
             <button class="btn-secondary" id="set-vpn-ip">${esc(isCheckingIp ? t('checkingIp') : t('checkIp'))}</button>
           </div>
-          <div id="set-ip-out" class="vpn-ip-box ${lastIpResult ? '' : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
+          ${lastProxyError ? `<div class="vpn-ip-box err">${esc(lastProxyError)}</div>` : ''}
+          <div id="set-ip-out" class="vpn-ip-box ${lastIpResult ? (lastIpResult.ok ? 'ok' : 'err') : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
         </div>
       </div>
       <div class="ext-note">${esc(t('vpnHonestNote'))}</div>
@@ -1411,9 +1459,14 @@ function renderSettingsSection() {
 
     main.querySelectorAll('[data-dns]').forEach((b) => b.addEventListener('click', async () => {
       config.vpn = { ...vpn, dnsProvider: b.getAttribute('data-dns') };
+      lastDnsResult = null;
       await persistConfig(true);
       renderSettingsSection();
     }));
+    $('set-test-dns').addEventListener('click', async () => {
+      await runDnsTest();
+      renderSettingsSection();
+    });
     $('set-proxy-toggle').addEventListener('click', async () => {
       config.vpn = { ...vpn, mode: vpn.mode === 'proxy' ? 'off' : 'proxy' };
       await persistConfig(true);
@@ -1607,7 +1660,10 @@ async function renderExtensionsPage() {
               <div class="bm-card-top">
                 <div class="item-icon">${ext.iconDataUrl ? `<img class="ext-icon-img" src="${ext.iconDataUrl}" alt="" />` : ICON_SVG.puzzle}</div>
                 <div class="meta">
-                  <div class="title">${esc(ext.name)}</div>
+                  <div class="title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <span>${esc(ext.name)}</span>
+                    ${ext.usesDnr ? `<span class="dnr-badge">${esc(t('mv3Badge'))}</span>` : ''}
+                  </div>
                   <div class="sub">v${esc(ext.version)} · ${esc(ext.id)}</div>
                 </div>
               </div>
@@ -1655,13 +1711,22 @@ async function renderExtensionsPage() {
   });
 
   internalView.querySelectorAll('[data-ext-open]').forEach((b) =>
-    b.addEventListener('click', () => api.openExtensionPopup(b.getAttribute('data-ext-open')))
+    b.addEventListener('click', async () => {
+      const r = await api.openExtensionPopup(b.getAttribute('data-ext-open'));
+      if (r && !r.ok && r.error) showToast(r.error);
+    })
   );
   internalView.querySelectorAll('[data-ext-opts]').forEach((b) =>
-    b.addEventListener('click', () => api.openExtensionOptions(b.getAttribute('data-ext-opts')))
+    b.addEventListener('click', async () => {
+      const r = await api.openExtensionOptions(b.getAttribute('data-ext-opts'));
+      if (r && !r.ok && r.error) showToast(r.error);
+    })
   );
   internalView.querySelectorAll('[data-ext-inspect]').forEach((b) =>
-    b.addEventListener('click', () => api.inspectExtension(b.getAttribute('data-ext-inspect')))
+    b.addEventListener('click', async () => {
+      const r = await api.inspectExtension(b.getAttribute('data-ext-inspect'));
+      if (r && !r.ok && r.error) showToast(r.error);
+    })
   );
   internalView.querySelectorAll('[data-ext-remove]').forEach((b) =>
     b.addEventListener('click', async () => {
@@ -1993,8 +2058,15 @@ function renderQuickDrawer() {
 // ===== VPN & Encrypted DNS Popover =====
 function formatIpHtml(res) {
   if (!res) return '';
-  if (!res.ok) return `<span style="color:var(--danger)">${esc(res.error || 'Error')}</span>`;
+  if (!res.ok) return esc(res.error || 'Error');
   return `IP: <strong>${esc(res.ip)}</strong><br>${esc([res.city, res.country].filter(Boolean).join(', '))}${res.isp ? ' · ' + esc(res.isp) : ''}`;
+}
+
+function formatDnsHtml(res) {
+  if (!res) return '';
+  if (!res.ok) return esc(res.error || 'DoH test failed');
+  const label = DNS_PROVIDERS[res.provider]?.label || res.provider;
+  return `${esc(t('dnsOkPrefix'))}: <strong>${esc(label)}</strong> · ${esc(res.latencyMs)} ms · ${esc(res.resolvedIp)}`;
 }
 
 async function runIpCheck() {
@@ -2006,6 +2078,17 @@ async function runIpCheck() {
     lastIpResult = { ok: false, error: err?.message || 'Failed' };
   }
   isCheckingIp = false;
+}
+
+async function runDnsTest() {
+  isTestingDns = true;
+  lastDnsResult = null;
+  try {
+    lastDnsResult = await api.testDns();
+  } catch (err) {
+    lastDnsResult = { ok: false, error: err?.message || 'Failed' };
+  }
+  isTestingDns = false;
 }
 
 function openVpnPopover() {
@@ -2035,7 +2118,10 @@ function renderVpnPopover() {
     </div>
 
     <div>
-      <span class="vpn-field-label">${esc(t('dnsLabel'))}</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <span class="vpn-field-label" style="margin:0">${esc(t('dnsLabel'))}</span>
+        <button class="preset-chip" id="vp-test-dns" style="height:24px">${esc(isTestingDns ? t('testingDns') : t('testDns'))}</button>
+      </div>
       <div class="qd-seg-2">
         ${Object.entries(DNS_PROVIDERS).map(([id, meta]) => `
           <button class="qd-chip ${(vpn.dnsProvider || 'cloudflare') === id ? 'active' : ''}" data-vp-dns="${id}" style="height:30px;font-size:11px">
@@ -2043,6 +2129,7 @@ function renderVpnPopover() {
           </button>
         `).join('')}
       </div>
+      <div class="vpn-ip-box ${lastDnsResult ? (lastDnsResult.ok ? 'ok' : 'err') : 'hidden'}" style="margin-top:6px">${formatDnsHtml(lastDnsResult)}</div>
     </div>
 
     <div>
@@ -2067,16 +2154,22 @@ function renderVpnPopover() {
       <button class="btn-secondary" id="vp-check-ip" style="height:34px">${esc(isCheckingIp ? t('checkingIp') : t('checkIp'))}</button>
     </div>
 
-    <div class="vpn-ip-box ${lastIpResult ? '' : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
+    ${lastProxyError ? `<div class="vpn-ip-box err">${esc(lastProxyError)}</div>` : ''}
+    <div class="vpn-ip-box ${lastIpResult ? (lastIpResult.ok ? 'ok' : 'err') : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
     <div class="vpn-note">${esc(t('vpnHonestNote'))}</div>
   `;
 
   $('vpn-close').addEventListener('click', () => closeOverlays());
   vpnPopover.querySelectorAll('[data-vp-dns]').forEach((b) => b.addEventListener('click', async () => {
     config.vpn = { ...config.vpn, dnsProvider: b.getAttribute('data-vp-dns') };
+    lastDnsResult = null;
     await persistConfig(false);
     renderVpnPopover();
   }));
+  $('vp-test-dns').addEventListener('click', async () => {
+    await runDnsTest();
+    if (!vpnPopover.classList.contains('hidden')) renderVpnPopover();
+  });
   $('vp-proxy-toggle').addEventListener('click', async () => {
     config.vpn = { ...config.vpn, mode: config.vpn?.mode === 'proxy' ? 'off' : 'proxy' };
     await persistConfig(false);
@@ -2111,18 +2204,22 @@ function wireStaticControls() {
 
   $('btn-back').addEventListener('click', () => {
     const tab = getActiveTab();
-    if (tab && tab.webview && !isInternalUrl(tab.url) && tab.webview.canGoBack()) tab.webview.goBack();
+    if (!tab || !tab.webview || !tab.domReady || isInternalUrl(tab.url)) return;
+    try { if (tab.webview.canGoBack()) tab.webview.goBack(); } catch {}
   });
   $('btn-forward').addEventListener('click', () => {
     const tab = getActiveTab();
-    if (tab && tab.webview && !isInternalUrl(tab.url) && tab.webview.canGoForward()) tab.webview.goForward();
+    if (!tab || !tab.webview || !tab.domReady || isInternalUrl(tab.url)) return;
+    try { if (tab.webview.canGoForward()) tab.webview.goForward(); } catch {}
   });
   $('btn-reload').addEventListener('click', () => {
     const tab = getActiveTab();
     if (!tab) return;
     const r = parseInternalRoute(tab.url);
-    if (r) renderInternalView(r);
-    else if (tab.webview) tab.webview.reload();
+    if (r) { renderInternalView(r); return; }
+    if (tab.webview) {
+      try { tab.webview.reload(); } catch { tab.webview.setAttribute('src', tab.url); }
+    }
   });
   $('btn-home').addEventListener('click', () => navigateActiveTab(config.homeUrl || 'browser://newtab'));
 
@@ -2178,26 +2275,26 @@ function wireStaticControls() {
   quickBackdrop.addEventListener('click', () => closeOverlays());
 
   // Store bar buttons
-  $('store-bar-manage').addEventListener('click', () => openInternalTab('extensions'));
+  $('store-bar-manage').addEventListener('click', () => {
+    storeBarError = '';
+    updateStoreBar();
+    openInternalTab('extensions');
+  });
   $('store-bar-install').addEventListener('click', async () => {
     const tab = getActiveTab();
     const storeId = tab ? parseStoreExtensionUrl(tab.url) : null;
     if (!storeId || storeInstalling) return;
     storeInstalling = true;
-    const statusEl = $('store-bar-status');
-    statusEl.textContent = t('installing');
-    statusEl.className = 'store-bar-status';
-    statusEl.classList.remove('hidden');
+    storeBarError = '';
     updateStoreBar();
     const res = await api.installStoreExtension(storeId);
     storeInstalling = false;
     if (res && res.ok) {
+      storeBarError = '';
       showToast((res.name || 'Extension') + ' ✓');
       await refreshExtensions();
     } else {
-      statusEl.textContent = res?.error || 'Install failed';
-      statusEl.className = 'store-bar-status err';
-      statusEl.classList.remove('hidden');
+      storeBarError = res?.error || 'Install failed';
       updateStoreBar();
     }
   });

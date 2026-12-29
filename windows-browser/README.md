@@ -1,13 +1,14 @@
-# Desktop Browser (Windows / Chromium) — v2.1.0 (Build 7)
+# Desktop Browser (Windows / Chromium) — v2.2.0 (Build 8)
 
 A modern Windows 10 / 11 desktop browser built on **Chromium** via **Electron 44**, synced directly with GitHub Actions for automatic `.exe` builds.
 
-## What's New in v2.1.0 (Build 7)
-- **Fixed extension `webRequest` conflict**: removed global `session.webRequest` overrides that blocked Chrome extensions like uBlock Origin Lite and AdBlock from running cleanly, and added an **Inspect** button on extension cards.
-- **Alpine Dusk Start Page (`browser://newtab`)**: full-bleed scenic wallpapers (Alpine Dusk, Desert Morning, Ocean Mist, Calm Neutral), live digital clock & date, frosted search bar, customizable shortcuts, and quick wallpaper switcher.
-- **Full-Page Views & Quick Options Drawer**: redesigned `browser://settings`, `browser://extensions`, `browser://downloads`, `browser://history`, and `browser://bookmarks` as full-width browser pages plus a sleek right-side Quick Options slide-over drawer.
-- **Built-in Encrypted DNS (DoH) & VPN/Proxy Tunnel**: native Cloudflare / Quad9 / Google DNS-over-HTTPS plus SOCKS5/HTTP/HTTPS proxy routing (works with Cloudflare WARP, Tor, or custom VPN servers) with a live public IP checker.
-- **Native Desktop Cursors & Live Tab Hover Previews**: switched titlebar tabs and window controls to standard arrow cursors and added live screenshot preview popups when hovering tabs.
+## What's New in v2.2.0 (Build 8)
+- **Fixed window close crash**: guarded `selectTab` / `removeTab` / `createTab` against destroyed `webContents` so closing tabs or the browser never throws `Object has been destroyed`.
+- **Native right-click context menus everywhere**: added right-click menus for webpages (Back, Forward, Reload, Open Link in New Tab, Copy Link, Cut/Copy/Paste, Inspect), extension toolbar icons (Open Popup, Settings, Inspect, Manage), and extension windows.
+- **Improved speed & toolbar responsiveness**: removed frameless Mica hit-test lag on Windows, switched Encrypted DNS (`DoH`) to `automatic` mode so lookups never stall, added disabled states and safer Back/Forward/Reload handling, and increased tab hover preview delay to `350ms`.
+- **Equal-width tabs & clean logo icon**: tabs now share titlebar space equally, and the top-left badge shows only a compact browser icon without text clutter.
+- **Smarter VPN Proxy check & real DoH test**: added TCP reachability verification before applying a proxy so offline local endpoints (like Tor `9050` / WARP `40000`) never kill internet access, plus a real **Test Encrypted DNS** button.
+- **Cleaner Chrome Web Store experience & honest MV3 DNR badge**: hid redundant store overlay clutter when native `Add to Chrome` is ready, and flagged Manifest V3 `declarativeNetRequest` extensions honestly in `browser://extensions`.
 
 ## Automated GitHub Actions Build
-Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-2.1.0.exe` automatically in **Actions**.
+Every push to `windows-browser/**` or `.github/workflows/build-windows.yml` builds `DesktopBrowser-Setup-2.2.0.exe` automatically in **Actions**.
