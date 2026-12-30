@@ -106,18 +106,19 @@ svg {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  max-width: calc(100% - 76px);
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
   -webkit-app-region: no-drag;
 }
 .tab-strip::-webkit-scrollbar { display: none; }
 
 .tab-item {
   height: 34px;
-  flex: 1 1 0;
-  min-width: 90px;
+  flex: 1 1 200px;
+  width: 200px;
+  min-width: 84px;
   max-width: 220px;
   display: flex;
   align-items: center;
@@ -127,8 +128,9 @@ svg {
   color: var(--muted);
   font-size: 12px;
   cursor: default;
-  transition: background 0.12s, color 0.12s;
+  transition: background 0.08s, color 0.08s;
   overflow: hidden;
+  -webkit-app-region: no-drag;
 }
 .tab-item:hover { background: var(--hover); color: var(--text); }
 .tab-item.active {
@@ -147,6 +149,19 @@ svg {
   flex-shrink: 0;
 }
 .tab-item .tab-icon svg { width: 13px; height: 13px; }
+.tab-item .tab-favicon { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; flex-shrink: 0; }
+.tab-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: tabSpin 0.72s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes tabSpin {
+  to { transform: rotate(360deg); }
+}
 .tab-item .tab-title {
   flex: 1;
   min-width: 0;

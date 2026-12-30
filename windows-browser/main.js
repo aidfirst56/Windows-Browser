@@ -10,8 +10,8 @@ const {
   uninstallExtension: uninstallCwsExtension,
 } = require('electron-chrome-web-store');
 
-const APP_VERSION = '2.2.0';
-const APP_BUILD = 8;
+const APP_VERSION = '2.3.0';
+const APP_BUILD = 9;
 
 const CHROME_VERSION = process.versions.chrome || '148.0.0.0';
 const CHROME_MAJOR = CHROME_VERSION.split('.')[0] || '148';
@@ -792,10 +792,48 @@ async function setupChromeExtensionSystem() {
     },
   });
 
-  // Track every normal <webview> tab automatically & attach native right-click menu
+  // Track every normal <webview> tab automatically, attach native right-click menu,
+  // and hide Chrome Web Store's misleading "Switch to Chrome" promo banner.
+  const hideCwsPromoBanner = (wc) => {
+    try {
+      const url = wc.getURL() || '';
+      if (!url.includes('chromewebstore.google.com') && !url.includes('chrome.google.com/webstore')) return;
+      wc.executeJavaScript(`(() => {
+        const hide = () => {
+          const targets = document.querySelectorAll('div, section, aside');
+          for (const el of targets) {
+            if (el.dataset.dbHiddenPromo) continue;
+            const txt = (el.innerText || '').trim();
+            if (
+              txt.length > 0 &&
+              txt.length < 180 &&
+              /Switch to Chrome to install extensions/i.test(txt) &&
+              !/Add to DesktopBrowser|Add to Chrome|Remove from/i.test(txt)
+            ) {
+              // Ensure we only hide the compact notice bar, never the page wrapper
+              const rect = el.getBoundingClientRect();
+              if (rect.height > 20 && rect.height < 110 && rect.width > 200) {
+                el.style.setProperty('display', 'none', 'important');
+                el.dataset.dbHiddenPromo = '1';
+              }
+            }
+          }
+        };
+        hide();
+        if (!window.__dbCwsObserver) {
+          window.__dbCwsObserver = new MutationObserver(hide);
+          window.__dbCwsObserver.observe(document.documentElement, { childList: true, subtree: true });
+        }
+      })();`).catch(() => {});
+    } catch {}
+  };
+
   app.on('web-contents-created', (_, wc) => {
     if (wc.getType() !== 'webview') return;
     attachContextMenu(wc, { isWebview: true });
+    wc.on('dom-ready', () => hideCwsPromoBanner(wc));
+    wc.on('did-finish-load', () => hideCwsPromoBanner(wc));
+    wc.on('did-navigate-in-page', () => hideCwsPromoBanner(wc));
 
     const hostWc = wc.hostWebContents;
     const hostWin = hostWc ? BrowserWindow.fromWebContents(hostWc) : null;
@@ -1171,6 +1209,18 @@ function registerIpc() {
         label: isAr ? 'الإعدادات' : 'Settings / Options',
         click: () => openExtensionWindow(senderWin, ext, optionsPath, 'options'),
       });
+      template.push({
+        label: isAr ? 'فتح الإعدادات في لسان' : 'Open Settings in Tab',
+        click: () => {
+          if (senderWin && !senderWin.isDestroyed() && !senderWin.webContents.isDestroyed()) {
+            senderWin.webContents.send('tabs:createFromExtension', {
+              requestId: null,
+              url: 'chrome-extension://' + ext.id + '/' + optionsPath,
+              active: true,
+            });
+          }
+        },
+      });
     }
     if (optionsPath || popupPath) {
       template.push({
@@ -1223,6 +1273,24 @@ function registerIpc() {
     if (optionsPath) return openExtensionWindow(getSenderWin(e), ext, optionsPath, 'options');
     if (popupPath) return openExtensionWindow(getSenderWin(e), ext, popupPath, 'popup');
     return { ok: false, error: 'This extension has no settings page.' };
+  });
+
+  ipcMain.handle('extensions:openInTab', (e, id) => {
+    const ext = getExtApi(session.defaultSession).getAllExtensions().find((item) => item.id === id);
+    if (!ext) return { ok: false, error: 'Extension not found.' };
+    const { popupPath, optionsPath } = getExtensionUiPaths(ext.manifest || {});
+    const page = optionsPath || popupPath;
+    if (!page) return { ok: false, error: 'This extension has no UI page.' };
+    const senderWin = getSenderWin(e);
+    if (senderWin && !senderWin.isDestroyed() && !senderWin.webContents.isDestroyed()) {
+      senderWin.webContents.send('tabs:createFromExtension', {
+        requestId: null,
+        url: 'chrome-extension://' + ext.id + '/' + page,
+        active: true,
+      });
+      return { ok: true };
+    }
+    return { ok: false, error: 'Main window unavailable.' };
   });
 
   ipcMain.handle('extensions:inspect', (e, id) => {

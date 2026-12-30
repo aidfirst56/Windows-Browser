@@ -110,7 +110,11 @@ const I18N = {
     proxyPass: 'Password (optional)',
     proxyPresets: 'Quick presets',
     vpnHonestNote:
-      'Encrypted DNS-over-HTTPS works immediately for free with no account. To hide your IP address, enable Proxy / VPN Tunnel and enter a real SOCKS5/HTTP/HTTPS endpoint (such as Cloudflare WARP, Tor, or your own VPN proxy). No fake servers are bundled.',
+      'Encrypted DNS-over-HTTPS (DoH) is already active and free with zero setup (shown by the green DoH badge). To hide your IP address or change your country, this standalone browser cannot invent free VPN servers—run a real external VPN/proxy app such as Cloudflare WARP or Tor Browser and connect it above.',
+    downloadWarp: 'Download Cloudflare WARP',
+    downloadTor: 'Download Tor Browser',
+    stopLoading: 'Stop loading',
+    reloadPage: 'Reload (Ctrl+R)',
     vpnConnected: 'Tunnel Active',
     vpnDnsOnly: 'DNS Encrypted',
     vpnOff: 'Unencrypted',
@@ -123,12 +127,13 @@ const I18N = {
     install: 'Install',
     loadUnpacked: 'Load Unpacked Folder',
     openPopup: 'Open',
+    openInTab: 'Open in Tab',
     extSettings: 'Settings',
     inspect: 'Inspect',
     remove: 'Remove',
     noExtensions: 'No extensions installed yet. Open the Chrome Web Store or load an unpacked folder.',
     extCompatNote:
-      'Native chrome.webRequest access is enabled (no global request hijacking). Note: Electron does not fully implement Chrome Manifest V3 declarativeNetRequest, so extensions marked MV3 DNR (such as uBlock Origin Lite) may show incomplete popups or dashboards compared to Google Chrome.',
+      'Native chrome.webRequest access is enabled (no global request hijacking). If an extension settings window looks blank, try "Open in Tab". Note: Electron does not fully implement Chrome Manifest V3 APIs such as declarativeNetRequest, so extensions marked MV3 DNR (like AdBlock or uBlock Origin Lite) may show incomplete dashboards compared to Google Chrome.',
     mv3Badge: 'MV3 DNR',
     clearAll: 'Clear All',
     showInFolder: 'Show in Folder',
@@ -255,7 +260,11 @@ const I18N = {
     proxyPass: 'كلمة المرور (اختياري)',
     proxyPresets: 'إعدادات سريعة',
     vpnHonestNote:
-      'يعمل نظام DNS المشفر مجاناً وفوراً بدون حساب. لإخفاء عنوان IP الخاص بك فعّل نفق البروكسي وأدخل عنوان خادم حقيقي مثل Cloudflare WARP أو Tor أو خادمك الخاص. لا توجد خوادم وهمية داخل المتصفح.',
+      'نظام DNS المشفر (DoH) يعمل فعلياً ومجاناً بدون أي إعداد وتؤكده الشارة الخضراء DoH في شريط العنوان. لإخفاء عنوان IP أو تغيير الدولة لا يمكن لمتصفح مستقل توفير خوادم VPN مجانية بدون خادم خلفي؛ شغّل برنامجاً حقيقياً مثل Cloudflare WARP أو متصفح Tor واربط عنوانه بالأعلى.',
+    downloadWarp: 'تحميل Cloudflare WARP',
+    downloadTor: 'تحميل متصفح Tor',
+    stopLoading: 'إيقاف التحميل',
+    reloadPage: 'إعادة تحميل (Ctrl+R)',
     vpnConnected: 'النفق متصل',
     vpnDnsOnly: 'DNS مشفر',
     vpnOff: 'غير مشفر',
@@ -268,12 +277,13 @@ const I18N = {
     install: 'تثبيت',
     loadUnpacked: 'تحميل مجلد محلي',
     openPopup: 'فتح',
+    openInTab: 'فتح في لسان',
     extSettings: 'الإعدادات',
     inspect: 'فحص',
     remove: 'إزالة',
     noExtensions: 'لا توجد إضافات مثبتة بعد. افتح متجر كروم أو حمّل مجلداً محلياً.',
     extCompatNote:
-      'تم تفعيل الوصول المباشر لـ chrome.webRequest بدون اعتراض عام للطلبات. تنويه مهم: بيئة Electron لا تدعم واجهة Manifest V3 المسماة declarativeNetRequest بالكامل مثل متصفح Google Chrome، لذلك قد تظهر الإضافات التي تحمل وسم MV3 DNR (مثل uBlock Origin Lite) بنوافذ أو صفحات إعدادات ناقصة.',
+      'تم تفعيل الوصول المباشر لـ chrome.webRequest بدون اعتراض عام للطلبات. إذا ظهرت نافذة إعدادات أي إضافة فارغة فجرّب زر "فتح في لسان". تنويه صريح: بيئة Electron لا تدعم جميع واجهات Manifest V3 الحديثة مثل declarativeNetRequest بالكامل كما يفعل Google Chrome، لذلك قد تظهر الإضافات التي تحمل وسم MV3 DNR (مثل AdBlock أو uBlock Origin Lite) بلوحات تحكم غير مكتملة.',
     mv3Badge: 'MV3 DNR',
     clearAll: 'مسح الكل',
     showInFolder: 'عرض في المجلد',
@@ -348,6 +358,7 @@ const ICON_SVG = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   reset: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  reload: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>',
   image: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>',
 };
 
@@ -370,7 +381,7 @@ let config = {
   privacy: { adBlockerEnabled: false, privacyLevel: 'standard', blockThirdPartyCookies: true, httpsOnly: true, doNotTrack: true },
   performance: { memorySaver: true, hardwareAcceleration: true, smoothScrolling: true, preloadPages: false },
 };
-let appInfo = { version: '2.2.0', build: 8, chromium: '', electron: '', platform: 'win32', incognito: false, partition: '' };
+let appInfo = { version: '2.3.0', build: 9, chromium: '', electron: '', platform: 'win32', incognito: false, partition: '' };
 let bookmarks = [];
 let extensionsCache = [];
 let tabs = [];
@@ -380,6 +391,7 @@ let settingsSection = 'appearance';
 let settingsSearchQuery = '';
 let historySearchQuery = '';
 let ntpClockTimer = null;
+let lastNtpKey = '';
 let showAddShortcutForm = false;
 let toastTimer = null;
 let lastIpResult = null;
@@ -745,8 +757,40 @@ function attachWebviewToTab(tab, initialUrl, extRequestId = null) {
     }
   });
 
+  wv.addEventListener('did-start-loading', () => {
+    tab.loading = true;
+    updateTabDom(tab);
+    if (tab.id === activeTabId) updateReloadButton();
+  });
+
   wv.addEventListener('did-stop-loading', () => {
-    if (tab.id === activeTabId) updateNavButtons();
+    tab.loading = false;
+    updateTabDom(tab);
+    if (tab.id === activeTabId) {
+      updateNavButtons();
+      updateReloadButton();
+    }
+  });
+
+  wv.addEventListener('did-fail-load', (e) => {
+    if (e.isMainFrame !== false) {
+      tab.loading = false;
+      updateTabDom(tab);
+      if (tab.id === activeTabId) {
+        updateNavButtons();
+        updateReloadButton();
+      }
+    }
+  });
+
+  wv.addEventListener('page-favicon-updated', (e) => {
+    const valid = Array.isArray(e.favicons)
+      ? e.favicons.find((u) => typeof u === 'string' && (/^https?:\/\//i.test(u) || u.startsWith('data:image/')))
+      : '';
+    if (valid && valid !== tab.favicon) {
+      tab.favicon = valid;
+      updateTabDom(tab);
+    }
   });
 
   wv.addEventListener('page-title-updated', (e) => {
@@ -755,17 +799,24 @@ function attachWebviewToTab(tab, initialUrl, extRequestId = null) {
       if (!isInternalUrl(tab.url) && !appInfo.incognito) {
         api.updateHistoryTitle({ url: tab.url, title: e.title });
       }
-      renderTabs();
+      updateTabDom(tab);
     }
   });
 
   wv.addEventListener('did-navigate', (e) => {
+    try {
+      const prevHost = tab.url ? new URL(tab.url).host : '';
+      const nextHost = e.url ? new URL(e.url).host : '';
+      if (prevHost !== nextHost) tab.favicon = '';
+    } catch {
+      tab.favicon = '';
+    }
     tab.url = e.url;
     if (!appInfo.incognito && /^https?:\/\//i.test(e.url)) {
       api.addHistory({ title: tab.title, url: e.url });
     }
     if (tab.id === activeTabId) syncChromeToActiveTab();
-    renderTabs();
+    updateTabDom(tab);
   });
 
   wv.addEventListener('did-navigate-in-page', (e) => {
@@ -800,6 +851,8 @@ function createTab(url = 'browser://newtab', { activate = true, extRequestId = n
     webview: null,
     wcId: null,
     domReady: false,
+    loading: !route,
+    favicon: '',
   };
   tabs.push(tab);
 
@@ -807,10 +860,9 @@ function createTab(url = 'browser://newtab', { activate = true, extRequestId = n
     attachWebviewToTab(tab, finalUrl, extRequestId);
   }
 
+  renderTabs();
   if (activate) {
     activateTab(tab.id);
-  } else {
-    renderTabs();
   }
   return tab;
 }
@@ -820,7 +872,6 @@ function activateTab(id) {
   if (!tab) return;
   hideTabPreview();
   activeTabId = id;
-  clearClockTimer();
 
   tabs.forEach((item) => {
     if (item.webview) {
@@ -828,8 +879,11 @@ function activateTab(id) {
     }
   });
 
+  tabStrip.querySelectorAll('.tab-item').forEach((el) => {
+    el.classList.toggle('active', el.dataset.tabId === id);
+  });
+
   syncChromeToActiveTab();
-  renderTabs();
   notifyActiveTabToExtensions();
 }
 
@@ -848,11 +902,10 @@ function closeTab(id) {
     createTab('browser://newtab', { activate: true });
     return;
   }
+  renderTabs();
   if (activeTabId === id) {
     const next = tabs[Math.min(idx, tabs.length - 1)];
     activateTab(next.id);
-  } else {
-    renderTabs();
   }
 }
 
@@ -865,16 +918,19 @@ function navigateActiveTab(rawInput) {
   const target = normalizeUrlInput(rawInput);
   const route = parseInternalRoute(target);
   tab.url = target;
+  tab.favicon = '';
   tabPreviewCache.delete(tab.id);
 
   if (route) {
+    tab.loading = false;
     tab.title = getInternalTitle(route);
     if (tab.webview) tab.webview.classList.add('inactive');
     syncChromeToActiveTab();
-    renderTabs();
+    updateTabDom(tab);
     return;
   }
 
+  tab.loading = true;
   if (!tab.webview) {
     attachWebviewToTab(tab, target);
   } else {
@@ -883,7 +939,7 @@ function navigateActiveTab(rawInput) {
   }
   tab.title = target;
   syncChromeToActiveTab();
-  renderTabs();
+  updateTabDom(tab);
 }
 
 function openInternalTab(route) {
@@ -894,6 +950,32 @@ function openInternalTab(route) {
     return;
   }
   createTab(target, { activate: true });
+}
+
+function getCurrentNtpKey() {
+  const shortcuts = Array.isArray(config.shortcuts) && config.shortcuts.length > 0
+    ? config.shortcuts
+    : DEFAULT_SHORTCUTS;
+  return JSON.stringify([
+    config.browserName,
+    config.language,
+    config.wallpaper,
+    showAddShortcutForm,
+    shortcuts.map((s) => [s.id, s.title, s.url]),
+  ]);
+}
+
+function startNtpClock() {
+  clearClockTimer();
+  const tick = () => {
+    const c = formatClock();
+    const clkEl = $('ntp-clock');
+    const dateEl = $('ntp-date');
+    if (clkEl) clkEl.textContent = c.time;
+    if (dateEl) dateEl.textContent = c.date;
+  };
+  tick();
+  ntpClockTimer = setInterval(tick, 1000);
 }
 
 function syncChromeToActiveTab() {
@@ -908,7 +990,11 @@ function syncChromeToActiveTab() {
   if (route) {
     internalView.classList.remove('hidden');
     tabs.forEach((item) => item.webview && item.webview.classList.add('inactive'));
-    renderInternalView(route);
+    if (route === 'newtab' && $('ntp-root') && lastNtpKey === getCurrentNtpKey()) {
+      if (!ntpClockTimer) startNtpClock();
+    } else {
+      renderInternalView(route);
+    }
   } else {
     clearClockTimer();
     internalView.classList.add('hidden');
@@ -917,6 +1003,7 @@ function syncChromeToActiveTab() {
 
   updateStarIcon();
   updateNavButtons();
+  updateReloadButton();
   updateStoreBar();
 }
 
@@ -932,20 +1019,69 @@ function updateNavButtons() {
   $('btn-forward').disabled = !canFwd;
 }
 
+function updateReloadButton() {
+  const btn = $('btn-reload');
+  if (!btn) return;
+  const tab = getActiveTab();
+  const loading = Boolean(tab && !isInternalUrl(tab.url) && tab.loading);
+  btn.innerHTML = loading ? ICON_SVG.close : ICON_SVG.reload;
+  btn.title = loading ? t('stopLoading') : t('reloadPage');
+}
+
+function renderTabLeadingIcon(slot, tab, route) {
+  if (!route && tab.loading) {
+    slot.innerHTML = '<span class="tab-spinner" aria-label="Loading"></span>';
+    return;
+  }
+  if (!route && tab.favicon) {
+    const img = document.createElement('img');
+    img.className = 'tab-favicon';
+    img.src = tab.favicon;
+    img.alt = '';
+    img.addEventListener('error', () => {
+      tab.favicon = '';
+      slot.innerHTML = ICON_SVG.globe;
+    }, { once: true });
+    slot.innerHTML = '';
+    slot.appendChild(img);
+    return;
+  }
+  slot.innerHTML = route ? getInternalIcon(route) : ICON_SVG.globe;
+}
+
+function updateTabDom(tab) {
+  const el = tabStrip.querySelector(`.tab-item[data-tab-id="${tab.id}"]`);
+  if (!el) {
+    renderTabs();
+    return;
+  }
+  const route = parseInternalRoute(tab.url);
+  const label = route ? getInternalTitle(route) : (tab.title || tab.url);
+  const titleEl = el.querySelector('.tab-title');
+  if (titleEl && titleEl.textContent !== label) titleEl.textContent = label;
+  const iconSlot = el.querySelector('.tab-icon');
+  if (iconSlot) renderTabLeadingIcon(iconSlot, tab, route);
+  el.classList.toggle('active', tab.id === activeTabId);
+}
+
 function renderTabs() {
   tabStrip.innerHTML = '';
   tabs.forEach((tab) => {
     const route = parseInternalRoute(tab.url);
     const el = document.createElement('div');
     el.className = 'tab-item' + (tab.id === activeTabId ? ' active' : '');
+    el.dataset.tabId = tab.id;
     const label = route ? getInternalTitle(route) : (tab.title || tab.url);
     el.innerHTML = `
-      <span class="tab-icon">${route ? getInternalIcon(route) : ICON_SVG.globe}</span>
+      <span class="tab-icon"></span>
       <span class="tab-title">${esc(label)}</span>
       <button class="tab-close" title="${esc(t('close'))}">${ICON_SVG.close}</button>
     `;
-    el.addEventListener('click', (e) => {
-      if (e.target.closest('.tab-close')) return;
+    renderTabLeadingIcon(el.querySelector('.tab-icon'), tab, route);
+    el.addEventListener('pointerdown', (e) => {
+      hideTabPreview();
+      if (e.button !== 0 || e.target.closest('.tab-close')) return;
+      e.preventDefault();
       activateTab(tab.id);
     });
     el.querySelector('.tab-close').addEventListener('click', (e) => {
@@ -954,7 +1090,6 @@ function renderTabs() {
     });
     el.addEventListener('mouseenter', () => scheduleTabPreview(tab, el));
     el.addEventListener('mouseleave', hideTabPreview);
-    el.addEventListener('mousedown', hideTabPreview);
     tabStrip.appendChild(el);
   });
 }
@@ -1027,6 +1162,7 @@ function clearClockTimer() {
 
 function renderInternalView(route) {
   clearClockTimer();
+  if (route !== 'newtab') lastNtpKey = '';
   switch (route) {
     case 'newtab': renderNewTabPage(); break;
     case 'settings': renderSettingsPage(); break;
@@ -1054,6 +1190,7 @@ function renderNewTabPage() {
     ? config.shortcuts
     : DEFAULT_SHORTCUTS;
   const wpLabel = config.language === 'ar' ? wp.nameAr : wp.nameEn;
+  lastNtpKey = getCurrentNtpKey();
 
   internalView.innerHTML = `
     <div class="ntp ${wp.id === 'minimal' ? 'wp-minimal' : ''}" id="ntp-root" ${wp.file ? `style="background-image:url('${wp.file}')"` : ''}>
@@ -1117,13 +1254,7 @@ function renderNewTabPage() {
     </div>
   `;
 
-  ntpClockTimer = setInterval(() => {
-    const c = formatClock();
-    const clkEl = $('ntp-clock');
-    const dateEl = $('ntp-date');
-    if (clkEl) clkEl.textContent = c.time;
-    if (dateEl) dateEl.textContent = c.date;
-  }, 1000);
+  startNtpClock();
 
   $('ntp-btn-customize').addEventListener('click', () => openQuickDrawer());
   $('ntp-search-form').addEventListener('submit', (e) => {
@@ -1455,6 +1586,10 @@ function renderSettingsSection() {
         </div>
       </div>
       <div class="ext-note">${esc(t('vpnHonestNote'))}</div>
+      <div class="inline-row" style="margin-top:8px;flex-wrap:wrap">
+        <button class="btn-secondary" id="set-dl-warp">${esc(t('downloadWarp'))}</button>
+        <button class="btn-secondary" id="set-dl-tor">${esc(t('downloadTor'))}</button>
+      </div>
     `;
 
     main.querySelectorAll('[data-dns]').forEach((b) => b.addEventListener('click', async () => {
@@ -1490,6 +1625,8 @@ function renderSettingsSection() {
       await runIpCheck();
       renderSettingsSection();
     });
+    $('set-dl-warp').addEventListener('click', () => createTab('https://one.one.one.one/', { activate: true }));
+    $('set-dl-tor').addEventListener('click', () => createTab('https://www.torproject.org/download/', { activate: true }));
     return;
   }
 
@@ -1671,6 +1808,7 @@ async function renderExtensionsPage() {
               <div class="bm-card-actions">
                 ${ext.hasPopup ? `<button class="btn-secondary" data-ext-open="${esc(ext.id)}">${esc(t('openPopup'))}</button>` : ''}
                 ${ext.hasOptions || ext.hasPopup ? `<button class="btn-secondary" data-ext-opts="${esc(ext.id)}">${esc(t('extSettings'))}</button>` : ''}
+                ${ext.hasOptions || ext.hasPopup ? `<button class="btn-secondary" data-ext-tab="${esc(ext.id)}">${esc(t('openInTab'))}</button>` : ''}
                 ${ext.hasOptions || ext.hasPopup ? `<button class="btn-secondary" data-ext-inspect="${esc(ext.id)}">${esc(t('inspect'))}</button>` : ''}
                 <button class="btn-danger" data-ext-remove="${esc(ext.id)}">${esc(t('remove'))}</button>
               </div>
@@ -1719,6 +1857,12 @@ async function renderExtensionsPage() {
   internalView.querySelectorAll('[data-ext-opts]').forEach((b) =>
     b.addEventListener('click', async () => {
       const r = await api.openExtensionOptions(b.getAttribute('data-ext-opts'));
+      if (r && !r.ok && r.error) showToast(r.error);
+    })
+  );
+  internalView.querySelectorAll('[data-ext-tab]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const r = await api.openExtensionInTab(b.getAttribute('data-ext-tab'));
       if (r && !r.ok && r.error) showToast(r.error);
     })
   );
@@ -2157,6 +2301,10 @@ function renderVpnPopover() {
     ${lastProxyError ? `<div class="vpn-ip-box err">${esc(lastProxyError)}</div>` : ''}
     <div class="vpn-ip-box ${lastIpResult ? (lastIpResult.ok ? 'ok' : 'err') : 'hidden'}">${formatIpHtml(lastIpResult)}</div>
     <div class="vpn-note">${esc(t('vpnHonestNote'))}</div>
+    <div class="preset-row" style="margin-top:6px;flex-wrap:wrap">
+      <button class="preset-chip" id="vp-dl-warp">Cloudflare WARP</button>
+      <button class="preset-chip" id="vp-dl-tor">Tor Browser</button>
+    </div>
   `;
 
   $('vpn-close').addEventListener('click', () => closeOverlays());
@@ -2193,6 +2341,14 @@ function renderVpnPopover() {
     await runIpCheck();
     if (!vpnPopover.classList.contains('hidden')) renderVpnPopover();
   });
+  $('vp-dl-warp').addEventListener('click', () => {
+    closeOverlays();
+    createTab('https://one.one.one.one/', { activate: true });
+  });
+  $('vp-dl-tor').addEventListener('click', () => {
+    closeOverlays();
+    createTab('https://www.torproject.org/download/', { activate: true });
+  });
 }
 
 // ===== Wire Toolbar, Menu & Keyboard Events =====
@@ -2218,7 +2374,17 @@ function wireStaticControls() {
     const r = parseInternalRoute(tab.url);
     if (r) { renderInternalView(r); return; }
     if (tab.webview) {
-      try { tab.webview.reload(); } catch { tab.webview.setAttribute('src', tab.url); }
+      if (tab.loading) {
+        try { tab.webview.stop(); } catch {}
+        tab.loading = false;
+        updateTabDom(tab);
+        updateReloadButton();
+      } else {
+        tab.loading = true;
+        updateTabDom(tab);
+        updateReloadButton();
+        try { tab.webview.reload(); } catch { tab.webview.setAttribute('src', tab.url); }
+      }
     }
   });
   $('btn-home').addEventListener('click', () => navigateActiveTab(config.homeUrl || 'browser://newtab'));

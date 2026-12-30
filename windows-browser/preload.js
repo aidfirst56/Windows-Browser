@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('desktopBrowser', {
   listExtensions: () => ipcRenderer.invoke('extensions:list'),
   openExtensionPopup: (id) => ipcRenderer.invoke('extensions:openPopup', id),
   openExtensionOptions: (id) => ipcRenderer.invoke('extensions:openOptions', id),
+  openExtensionInTab: (id) => ipcRenderer.invoke('extensions:openInTab', id),
   inspectExtension: (id) => ipcRenderer.invoke('extensions:inspect', id),
   showExtensionMenu: (id) => ipcRenderer.invoke('extensions:menu', id),
   installStoreExtension: (urlOrId) => ipcRenderer.invoke('extensions:installStore', urlOrId),
